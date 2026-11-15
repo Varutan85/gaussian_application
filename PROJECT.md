@@ -82,7 +82,7 @@ flowchart LR
 | 実行環境 | **WSL2 + Docker（Docker Desktop）+ NVIDIA Container Toolkit** | GPUをコンテナから使用 |
 | メタデータ保存 | SQLite を推奨（設計で確定） | |
 | CI | GitHub Actions | GPUテストはローカルのみ |
-| ソース管理 | GitHub（**Private** リポジトリ） | |
+| ソース管理 | GitHub（**Private** リポジトリ） | 無料プランのため**ブランチ保護は使えない**（2026-11-15 確認）。`main` の保護（直接 push しない、PR からマージコミットでのみマージ）は運用ルールで守る |
 
 ### 4.1 開発マシン（ターゲット環境）
 - Windows（x64）、Intel Core i7-14700F（内蔵GPUなし）、RAM 16GB、NVIDIA GeForce RTX 4060 Ti（VRAM 8GB、待機時使用量 約1.5GB）、ストレージ 2.79TB。
@@ -182,7 +182,7 @@ flowchart LR
 
 | # | 工程（`CLAUDE.md` §3） | 状態 |
 |---|---|---|
-| 0 | 初期構築（`.claude/bootstrap/README.md`） | ⏳ 一部未確認（A-4 ネットワーク許可、B-1 マージ方式の設定、B-4 同期するファイルの選択） |
+| 0 | 初期構築（`.claude/bootstrap/README.md`） | ⏳ 一部未了（A-4 ネットワーク許可、B-1 マージ方式の設定〔Squash／Rebase がまだ許可されている〕、B-4 同期するファイルの選択） |
 | 1 | 要件・ルール・スコープ策定 | ✅ 完了 |
 | 2 | 設計作成・推敲 | ✅ 完了（仮承認。スパイク後 T-010 で再承認） |
 | 3 | 設計の最終チェック | ✅ 仮承認 |

@@ -31,6 +31,7 @@ flowchart LR
 
 - 本書は**どのプロジェクトでも同じ**内容だけを扱う。CI/CD は使う言語・ツール・デプロイ先で中身が変わるため、工程4・8でプロジェクトごとに作る。
 - 本書で作るブランチ設定は「マージ方式」だけ。必須チェック付きの保護は CI ができてから工程4で設定する（チェック対象が無いと設定できないため）。
+- **GitHub の無料プランでは、Private リポジトリにブランチ保護（ルールセットを含む）を設定できない。** 保護が必要なら、GitHub Pro 以上にするか、リポジトリを公開する。どちらもしない場合は、「`main` に直接 push しない」「マージは PR からマージコミットで行う」を運用ルールとして守り、`PROJECT.md` §4 にその旨を書く（B-1）。
 
 ---
 
@@ -95,6 +96,7 @@ flowchart LR
   - 「Allow merge commits」だけを ON、「Allow squash merging」「Allow rebase merging」を OFF（`CLAUDE.md` §7.2）。
   - 「Automatically delete head branches」を ON（マージ後のブランチを自動で消す）。
 - A-3 の Claude GitHub App のアクセス対象にこのリポジトリを追加する（「選んだリポジトリのみ」の場合）。
+- ブランチ保護を使えるか確認する：無料プランの Private リポジトリでは使えない（§0）。使えない場合は `PROJECT.md` §4 に「`main` の保護は運用ルールで行う」と書く。
 - 確認：`git ls-remote https://github.com/<owner>/<repo>` がエラーなく終わる（空なので何も表示されない）。
 
 ### B-2. PC の作業フォルダ
@@ -183,7 +185,7 @@ flowchart LR
 | 4 | Claude：Claude GitHub App をインストール | アカウント | [ ] |
 | 5 | Claude：ネットワーク許可（推奨 Package managers only） | アカウント | [ ] |
 | 6 | Claude デスクトップアプリ | アカウント | [ ] |
-| 7 | 空の Private リポジトリ、マージ方式（マージコミットのみ）、App のアクセス対象に追加 | プロジェクト | [ ] |
+| 7 | 空の Private リポジトリ、マージ方式（マージコミットのみ）、App のアクセス対象に追加、ブランチ保護の可否を `PROJECT.md` §4 に記録 | プロジェクト | [ ] |
 | 8 | PC に clone | プロジェクト | [ ] |
 | 9 | `CLAUDE.md`・`.claude/`・`PROJECT.md`（雛形）・`.gitignore` を初回コミット | プロジェクト | [ ] |
 | 10 | Claude のプロジェクト作成、GitHub 同期（`main`）、手動の複製を置かない | プロジェクト | [ ] |
@@ -201,6 +203,7 @@ flowchart LR
 | PC 上の `git push` が「only git clone, git fetch and plain downloads…」で失敗する | 「Package managers only」では push は仕様でブロックされる | 人間が自分のターミナルで push する／クラウドセッションに push を頼む／「All domains」にする |
 | クラウドセッションでリポジトリが一覧に出ない | Claude GitHub App のアクセス対象に入っていない | GitHub の Settings > Applications > Installed GitHub Apps > Claude > Configure で対象リポジトリを追加 |
 | プロジェクトから見える内容が古い | 同期は手動。または作業ブランチが未マージ | PR をマージしてから「Sync now」 |
+| ブランチ保護の設定で「Upgrade to GitHub Pro or make this repository public」と出る | 無料プランの Private リポジトリでは使えない | GitHub Pro にする／公開する／運用ルールで守る（§0） |
 | PC 上のシェルで SSH の URL（`git@github.com:`）が使えない | PC 上のシェルは HTTPS のみ対応 | `https://github.com/` の URL を使う |
 
 ## 元に戻す方法
