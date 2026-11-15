@@ -1,8 +1,8 @@
 # design.md — Gaussian Application 設計書（v1）
 
 > 作成：設計エンジニアAI（フェーズ2）／作成日：2026-11-15
-> 前提：`CLAUDE.md`（フェーズ1確定版）。本書と `CLAUDE.md` が矛盾する場合は `CLAUDE.md` が優先する。
-> ステータス：**ドラフト（人間の承認待ち）**。技術スパイク（T-001〜T-003）の結果を受けて §11 の「スパイク後に確定する値」を更新する（T-010）。
+> 前提：`CLAUDE.md`（汎用の憲法）と `PROJECT.md`（プロジェクト固有の定義）。本書と両者が矛盾する場合は `CLAUDE.md` → `PROJECT.md` の順で優先する。
+> ステータス：**仮承認済み（2026-11-15、スパイク前の仮承認）**。T-010 で暫定値を確定した後、差分のみ人間が再承認する。技術スパイク（T-001〜T-003）の結果を受けて §11 の「スパイク後に確定する値」を更新する（T-010）。
 > 記法：【暫定】＝スパイク結果または人間の判断で変わりうる値。【提案】＝`docs/proposals/` に改善提案として記録済みの事項。
 
 ---
@@ -14,7 +14,7 @@
 | プロセス構成 | `backend` コンテナ内で **API プロセス（uvicorn）** と **GPU ワーカープロセス（1つ）** を分離。ワーカーが落ちても API は生き残り、ワーカーを殺せば VRAM は確実に解放される |
 | VRAM 運用 | モデル重みはワーカーに**常駐**（ロード済み状態で P95 90秒を狙う）。ジョブ終了ごとに中間テンソルを解放（`empty_cache`）。**アイドル10分でワーカーごとアンロード**【暫定】。OOM 時はワーカーを再起動 |
 | 状態保存 | SQLite（WAL）をジョブ・アセットの唯一の正とする。ファイル実体は Docker ボリューム `/data` |
-| 配信形式 | 生成元 `.ply`（保存・ダウンロード用）→ サーバーで **`.splat`（32B/Gaussian）に変換して配信**。262,144個で約8.4MB、§8.1 の30MB以下を満たす |
+| 配信形式 | 生成元 `.ply`（保存・ダウンロード用）→ サーバーで **`.splat`（32B/Gaussian）に変換して配信**。262,144個で約8.4MB、`PROJECT.md` §6.1 の30MB以下を満たす |
 | ビューア | **Spark（@sparkjsdev/spark、MIT）** v2.x ＋ three.js。WebGL2。バージョンは固定（pin） |
 | 進捗取得 | 2秒間隔のポーリング（SSE は v1 では採用しない） |
 | LAN 公開 | 本番相当は `web`（nginx：静的配信＋`/api` リバースプロキシ）だけをポート公開。同一オリジンになるため CORS は原則不要だが、開発用に許可リストを設定可能にする |
@@ -26,26 +26,24 @@
 
 ### 1.1 全体図
 
-```
-[スマホ/PC ブラウザ]
-   │  HTTP (LAN, 例: http://192.168.x.x:8080)
-   ▼
-┌──────────────── docker compose ───────────────────────────────────┐
-│ web (nginx)                     backend (GPU, NVIDIA runtime)       │
-│  ├ / → frontend 静的ファイル      ┌───────────────────────────────┐ │
-│  └ /api → backend:8000  ───────▶│ API プロセス (uvicorn/FastAPI) │ │
-│                                  │  ├ api/ ルーティング・スキーマ  │ │
-│                                  │  ├ jobs/ JobService・Dispatcher │ │
-│                                  │  └ storage/ Repository          │ │
-│                                  │        │ multiprocessing(spawn) │ │
-│                                  │        ▼ cmd/event キュー        │ │
-│                                  │ GPU ワーカープロセス（1つ）      │ │
-│                                  │  └ engine/ EngineAdapter         │ │
-│                                  │     (TripoSplat / TRELLIS / Mock)│ │
-│                                  └───────────────────────────────┘ │
-│  volumes: gs-data:/data（SQLite・画像・生成物）                      │
-│           gs-models:/models（HF キャッシュ・重み）                   │
-└────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  Browser["スマホ／PC ブラウザ"]
+  subgraph compose["docker compose"]
+    Web["web（nginx）<br/>/ → frontend 静的ファイル<br/>/api → backend:8000"]
+    subgraph backend["backend（GPU, NVIDIA runtime）"]
+      API["API プロセス（uvicorn／FastAPI）<br/>api/ ルーティング・スキーマ<br/>jobs/ JobService・Dispatcher<br/>storage/ Repository"]
+      Worker["GPU ワーカープロセス（1つ）<br/>engine/ EngineAdapter<br/>（TripoSplat／TRELLIS／Mock）"]
+      API -- "multiprocessing（spawn）<br/>cmd／event キュー" --> Worker
+    end
+    DataVol[("gs-data:/data<br/>SQLite・画像・生成物")]
+    ModelVol[("gs-models:/models<br/>HF キャッシュ・重み")]
+  end
+  Browser -- "HTTP（LAN）<br/>例: http://192.168.x.x:8080" --> Web
+  Web -- "/api" --> API
+  API --> DataVol
+  Worker --> DataVol
+  Worker --> ModelVol
 ```
 
 ### 1.2 プロセスの責務
@@ -57,7 +55,7 @@
 
 - ワーカーは `multiprocessing.get_context("spawn")` で起動する（CUDA と fork の相性問題を避ける）。
 - 通信：`cmd_queue`（API→ワーカー：`RunJob`、`Unload`、`Shutdown`）、`event_queue`（ワーカー→API：`Loading`、`Loaded`、`Progress`、`Completed`、`Failed`、`Unloaded`）。イベントは dataclass を pickle で渡す。
-- **ディスパッチャ**（API プロセス内の asyncio タスク）が「DB 上で最も古い `queued` ジョブ」を1件ずつワーカーに渡す。同時実行は常に1件（§5.3）。
+- **ディスパッチャ**（API プロセス内の asyncio タスク）が「DB 上で最も古い `queued` ジョブ」を1件ずつワーカーに渡す。同時実行は常に1件（`PROJECT.md` §3.3）。
 - **ウォッチドッグ**：ワーカーの `is_alive()` を1秒ごとに確認。実行中に死んだら当該ジョブを `failed`（`ENGINE_CRASHED` または直前に OOM 兆候があれば `GPU_OUT_OF_MEMORY`）にしてワーカーを再生成する。ジョブごとのタイムアウト（既定 600秒【暫定】）を超えたらワーカーを強制終了し `JOB_TIMEOUT` にする。
 
 ### 1.3 なぜこの構成か（検討した代替案）
@@ -72,11 +70,11 @@
 
 ## 2. ディレクトリ構成
 
-`CLAUDE.md` §9 の担当範囲に合わせる。（）内は担当。
+`PROJECT.md` §7 の担当範囲マップに合わせる。（）内は担当。
 
 ```
 gaussian_application/
-├─ CLAUDE.md                     （人間承認でのみ変更）
+├─ CLAUDE.md / PROJECT.md        （人間承認でのみ変更。汎用の憲法／プロジェクト固有の定義）
 ├─ design.md / tasks.md          （設計）
 ├─ README.md                     （環境構築：工程8で最新化）
 ├─ docker-compose.yml            （環境構築）本番相当：web + backend
@@ -135,15 +133,15 @@ gaussian_application/
 │  └─ tests/                     （QA）Vitest
 ├─ e2e/                          （QA）Playwright、perf 計測スクリプト
 ├─ docs/
-│  ├─ licenses.md                依存ライセンス台帳（§7）
+│  ├─ licenses.md                依存ライセンス台帳（`PROJECT.md` §5）
 │  ├─ proposals/                 改善提案
 │  ├─ spike/                     技術スパイク結果
 │  ├─ setup/                     手動セットアップ手順書（環境構築）
 │  └─ perf/                      計測結果
-└─ .claude/agents/               ペルソナ定義（人間承認でのみ変更）
+└─ .claude/agents/, skills/      ペルソナ定義・スキル（汎用。人間承認でのみ変更）
 ```
 
-- `backend/app/main.py` と `backend/app/api/deps.py` は **A の担当**（CLAUDE.md 第9章、2026-11-15 承認済み）。
+- `backend/app/main.py` と `backend/app/api/deps.py` は **A の担当**（`PROJECT.md` §7、2026-11-15 承認済み）。
 - テスト用ダミー実装（`MockEngine`）はプロダクトコードとして `engine/mock.py` に置き、B が担当する。
 
 ---
@@ -186,7 +184,7 @@ gaussian_application/
 | DELETE | `/assets/{asset_id}` | アセット削除 | 204 |
 | GET | `/health` | サーバー・エンジン・キューの状態 | 200 |
 
-> `GET /jobs?status=active` とサムネイル用エンドポイントは CLAUDE.md §4 の「目安」に無い追加。前者はスマホでタブを閉じた後の進捗復帰、後者は一覧表示に必要なため追加した。
+> `GET /jobs?status=active` とサムネイル用エンドポイントは `PROJECT.md` §2 の「目安」に無い追加。前者はスマホでタブを閉じた後の進捗復帰、後者は一覧表示に必要なため追加した。
 
 ### 3.3 `POST /api/v1/jobs`
 
@@ -346,23 +344,19 @@ gaussian_application/
 
 ### 4.2 遷移図
 
-```
-          create
-            │
-            ▼
-        ┌────────┐  dispatch & engine not ready   ┌───────────┐
-        │ queued │ ──────────────────────────────▶│ preparing │
-        └────────┘                                 └───────────┘
-            │ dispatch & engine ready                 │ loaded      │ load失敗/OOM/crash/timeout
-            ▼                                         ▼             ▼
-        ┌────────────┐ ◀──────────────────────────────┘        ┌────────┐
-        │ processing │ ─────────────────────────────────────▶ │ failed │
-        └────────────┘  OOM / 例外 / crash / timeout            └────────┘
-            │ completed                                           ▲
-            ▼                                                     │ 起動時回収
-        ┌───────────┐                                             │（preparing/processing のまま
-        │ succeeded │                                             │  残っていたもの）
-        └───────────┘
+```mermaid
+stateDiagram-v2
+  [*] --> queued: create
+  queued --> preparing: dispatch（エンジンが ready でない）
+  queued --> processing: dispatch（エンジンが ready）
+  preparing --> processing: loaded
+  preparing --> failed: ロード失敗／OOM／crash／timeout
+  processing --> succeeded: completed
+  processing --> failed: OOM／例外／crash／timeout
+  preparing --> failed: 起動時回収（SERVER_RESTARTED）
+  processing --> failed: 起動時回収（SERVER_RESTARTED）
+  succeeded --> [*]
+  failed --> [*]
 ```
 
 - 許可される遷移のみ `JobRepository.transition(job_id, from_, to)` で実行する（`UPDATE … WHERE status = :from_` で楽観的に更新、更新件数0なら不正遷移として例外）。
@@ -380,14 +374,20 @@ gaussian_application/
 
 ### 4.4 エンジン（ワーカー）の状態とアイドルアンロード
 
-```
-not_loaded ──RunJob──▶ loading ──ok──▶ ready ──idle 10分──▶ unloading ──▶ not_loaded
-                         │                │ OOM/crash
-                         └──失敗──▶ error ◀┘   （ワーカー再生成で not_loaded に戻る）
+```mermaid
+stateDiagram-v2
+  [*] --> not_loaded
+  not_loaded --> loading: RunJob
+  loading --> ready: ok
+  loading --> error: 失敗
+  ready --> unloading: アイドル10分
+  unloading --> not_loaded
+  ready --> error: OOM／crash
+  error --> not_loaded: ワーカー再生成
 ```
 
 - 起動時プリロード：`ENGINE_PRELOAD=true`（既定 false【暫定】）ならサーバー起動直後にロードする。デモ前にウォームアップしたい場合に使う。
-- アイドルアンロードは「PC 側でビューアを開くと VRAM が競合する」（§5.4）への対策。`ENGINE_IDLE_UNLOAD_SEC`（既定 600）で調整。
+- アイドルアンロードは「PC 側でビューアを開くと VRAM が競合する」（`PROJECT.md` §3.4）への対策。`ENGINE_IDLE_UNLOAD_SEC`（既定 600）で調整。
 - OOM 発生時：ジョブを `GPU_OUT_OF_MEMORY` で失敗させ、**ワーカーを終了→再生成**する（断片化した VRAM を確実に戻すため）。次のジョブは `preparing` から始まる。
 
 ---
@@ -475,9 +475,13 @@ CI と UI 開発で使う。GPU・torch 不要。
 
 公開情報から想定するパイプライン（スパイク T-001 で確認・修正する）：
 
-```
-入力画像 → 背景除去(BiRefNet) → DINOv3 特徴 → flow-matching サンプリング(steps=20, guidance=3)
-       → VAE デコード(num_gaussians, 32の倍数) → Gaussian(PLY)
+```mermaid
+flowchart LR
+  A["入力画像"] --> B["背景除去<br/>（BiRefNet）"]
+  B --> C["DINOv3 特徴"]
+  C --> D["flow-matching サンプリング<br/>（steps=20, guidance=3）"]
+  D --> E["VAE デコード<br/>（num_gaussians, 32の倍数）"]
+  E --> F["Gaussian（PLY）"]
 ```
 
 - 重み：Hugging Face `VAST-AI/TripoSplat`（拡散モデル fp16、VAE デコーダ fp16）＋ DINOv3 ＋ BiRefNet。`HF_HOME=/models/hf` に置く。**重みのリビジョンを固定**し `EngineInfo.version` に記録する。
@@ -586,16 +590,16 @@ CREATE INDEX idx_assets_created ON assets(created_at DESC) WHERE deleted_at IS N
 
 ### 7.2 主要動線
 
-```
-S1 アップロード ──選択──▶ プレビュー＋クライアント側検査
-   │  (形式/サイズ NG ならその場でエラー。送信しない)
-   │ 「3D化する」(押下でボタン無効化、Idempotency-Key 付き POST)
-   ▼
-S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──▶ S3 ビューア
-   │                                                 │「一覧へ」
-   │ failed → エラー表示（再実行／別画像）             ▼
-   │                                               S4 一覧 ──タップ──▶ S3
-   └ 画面を離れても、ヘッダの進捗表示と GET /jobs?status=active で復帰可能
+```mermaid
+flowchart TD
+  S1["S1 アップロード"] -->|選択| PV["プレビュー＋クライアント側検査"]
+  PV -->|"形式／サイズ NG"| ERR1["その場でエラー表示（送信しない）"]
+  PV -->|"「3D化する」押下<br/>ボタン無効化・Idempotency-Key 付き POST"| S2["S2 進捗"]
+  S2 -->|"2秒ポーリング → succeeded（自動遷移）"| S3["S3 ビューア"]
+  S2 -->|failed| ERR2["エラー表示（再実行／別画像）"]
+  S3 -->|一覧へ| S4["S4 一覧"]
+  S4 -->|タップ| S3
+  BG["画面を離れても、ヘッダの進捗表示と<br/>GET /jobs?status=active で復帰可能"] -.-> S2
 ```
 
 - ジョブ ID は URL に入るので、リロード・タブ再訪問でも進捗画面に戻れる。最後のジョブ ID を `sessionStorage` にも保存する（try/catch で囲む）。
@@ -654,7 +658,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 
 ---
 
-## 9. セキュリティ対策の具体化（CLAUDE.md §8.2）
+## 9. セキュリティ対策の具体化（`PROJECT.md` §6.2）
 
 ### 9.1 アップロード検証（`core/image_validation.py`）
 
@@ -680,7 +684,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 - 公開ポートは `web` の `8080`（変更可）のみ。`backend:8000` は compose 内部ネットワークに閉じる（`ports` を書かない）。開発時のみ Vite（5173）を LAN に開ける。
 - WSL2 のネットワークモード（mirrored／NAT＋portproxy）、Windows ファイアウォールの受信規則は**「プライベート」プロファイルのみ・該当ポートのみ**を許可する。手順は環境構築AIが `docs/setup/` に記載（T-004、T-003 で検証）。
 - CORS：本番相当は同一オリジン（nginx 経由）なので `CORS_ALLOW_ORIGINS` は空。開発時のみ明示したオリジンを許可。`*` は禁止。`allow_credentials=False`。
-- 認証が無い前提（§5.3）なので、**LAN 外への公開（ルーターのポート開放、ngrok 等）は禁止**と README に明記する。
+- 認証が無い前提（`PROJECT.md` §3.3）なので、**LAN 外への公開（ルーターのポート開放、ngrok 等）は禁止**と README に明記する。
 
 ### 9.4 HTTP ヘッダ（nginx で付与）
 
@@ -695,7 +699,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 
 ---
 
-## 10. 性能計測計画（CLAUDE.md §8.1）
+## 10. 性能計測計画（`PROJECT.md` §6.1）
 
 ### 10.1 共通ルール
 
@@ -720,7 +724,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 | P8 | 配信データサイズ | ≤ 30MB | アセットの `splat_size_bytes` を集計 | 全件 |
 
 - P6 の補足：ブラウザは描画が速すぎると rAF が 60Hz（または 120Hz）に張り付くため、**FPS 平均より「33ms／16.7ms を超えたフレームの割合」と P99 フレーム時間を重視**する。スマホは充電中・画面輝度固定・計測前に1分ウォームアップの条件を揃える。
-- 変換中に PC でビューアを開いた場合の VRAM 競合（§5.4）を「異常系計測」として1回実施し、OOM になるかを記録する（P3 の追加ケース）。
+- 変換中に PC でビューアを開いた場合の VRAM 競合（`PROJECT.md` §3.4）を「異常系計測」として1回実施し、OOM になるかを記録する（P3 の追加ケース）。
 
 ### 10.3 計測のタイミング
 
@@ -745,7 +749,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 | `JOB_TIMEOUT_SEC` | 600 | P1 の最大値 × 3 程度 |
 | VRAM 余裕 | 7.5GB | 待機時 1.5GB との合計 |
 | WSL2 ネットワークモード | 未定 | T-003 |
-| §8.1 の性能基準そのもの | CLAUDE.md の値 | 実測が基準を大きく外れる場合、根拠を本書に記録して人間に再調整を提案 |
+| `PROJECT.md` §6.1 の性能基準そのもの | `PROJECT.md` の値 | 実測が基準を大きく外れる場合、根拠を本書に記録して人間に再調整を提案 |
 
 ---
 
@@ -761,7 +765,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 | GPU | 実エンジンでの生成、OOM、ロード／アンロード、P1〜P4 | QA（実行は人間の PC） | ローカルのみ（`-m gpu`） |
 | 実機 | スマホ実機でのビューア操作・P6 | 人間＋QA の手順書 | 手動 |
 
-- QA の必須異常系観点（CLAUDE.md §9）と本書の対応：連打→`Idempotency-Key`＋ボタン無効化／0バイト→`EMPTY_FILE`／拡張子偽装→マジックバイト／巨大ファイル→413（ボディ読み込み前と途中の両方）／非対応形式→415・HEIC 文言／通信断・タイムアウト→フロントのバックオフ／サーバー再起動→§4.3／OOM→`MOCK_FAIL_MODE=oom` と GPU テスト／存在しない ID→404／削除済みアセット→404。
+- QA の必須異常系観点（`PROJECT.md` §7）と本書の対応：連打→`Idempotency-Key`＋ボタン無効化／0バイト→`EMPTY_FILE`／拡張子偽装→マジックバイト／巨大ファイル→413（ボディ読み込み前と途中の両方）／非対応形式→415・HEIC 文言／通信断・タイムアウト→フロントのバックオフ／サーバー再起動→§4.3／OOM→`MOCK_FAIL_MODE=oom` と GPU テスト／存在しない ID→404／削除済みアセット→404。
 - 追加観点：ワーカーのクラッシュ（`crash`）とハング（`hang`）、キュー満杯（429）、ディスク不足（507、`MIN_FREE_BYTES` を巨大にして再現）、解凍爆弾画像、EXIF 除去の確認（GPS 付き JPEG を上げて保存物に EXIF が無いこと）、パストラバーサル文字列を ID に入れたリクエスト、二重削除。
 
 ---
@@ -778,7 +782,7 @@ S2 進捗 ──2秒ポーリング──▶ succeeded ──自動遷移──�
 
 - **完了**：本書、`tasks.md`、改善提案（`docs/proposals/20261115-design-*.md`）。
 - **未完了**：§11 の値の確定（スパイク後 T-010）、UI モック（必要なら工程3で人間が指示）。
-- **判断に迷った点と暫定判断**：
+- **判断に迷った点と暫定判断**（以下4点とも 2026-11-15 人間が仮承認）：
   1. 「ジョブ終了ごとに VRAM 解放」と「ロード済み P95 90秒」の両立 → 重みは常駐、中間テンソルのみ毎回解放、アイドル時にワーカーごと解放（§4.4）。
   2. 再起動時の `queued` ジョブ → 失敗にせず再投入（§4.3）。
   3. 配信形式 → `.splat`（§6.3）。
