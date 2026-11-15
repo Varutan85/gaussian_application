@@ -4,6 +4,8 @@
 - 提案者：設計エンジニアAI
 - 宛先：マネージャーAI（PM）→ 人間
 
+> **判定：2026-11-15 人間が仮承認。** #1 の `docs/` 切り分けは CLAUDE.md 第9章に反映済み。#2〜#7 はペルソナ定義（`.claude/agents/`）作成時に PM が反映する。
+
 ## 点検結果
 
 - リポジトリ（`D:\共有\claude_dev\gaussian_application`）には現時点で `CLAUDE.md` のみがあり、**`.claude/agents/` 配下のペルソナ定義はまだ存在しない**。今回のセッションは、人間の指示文（「CLAUDE.md を読んで §14 の手順で design.md と tasks.md を作成」）と `CLAUDE.md` だけを根拠に動いた。
