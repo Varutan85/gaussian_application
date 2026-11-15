@@ -94,7 +94,8 @@
 
 ### T-007 CI とブランチ保護
 - 内容：`.github/workflows/ci.yml`（backend：ruff・mypy・pytest `-m "not gpu"`、frontend：lint・型・Vitest・build。後で Playwright を追加できる形）。リポジトリ設定（`main` 保護、Squash／Rebase 無効、CI 必須、force push 禁止）の手順を `docs/setup/03-github.md` に書く（設定は人間が行う）。
-- DoD：ダミー PR で CI が走り、失敗時にマージできないことを確認した。
+- 追加内容（承認済み提案 `docs/proposals/20261115-design-git-flow-rules.md`）：CLAUDE.md 第11章に「11.6 Issue と PR のフロー」を追記する原案を作り人間の承認を得る。ブランチ保護に「CI 全通過＋人間の承認1件」を設定する手順、Issue テンプレート（`.github/ISSUE_TEMPLATE/task.md`）を用意する。
+- DoD：ダミー PR で CI が走り、失敗時にマージできないことを確認した。11.6 が CLAUDE.md に反映され、以後の変更が Issue＋PR 経由になっている。
 
 ### T-008 ライセンス台帳
 - DoD：`docs/licenses.md` に、T-001／T-003 時点の全依存（Python・npm・モデル重み）を「名称／バージョン／ライセンス／用途／注意事項」で記載。判断に迷うものは人間に報告済み。
