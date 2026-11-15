@@ -64,9 +64,10 @@ flowchart LR
 PM セッションで「refactor-reviewer、performance-reviewer、security-reviewer を並列に起動し、対象 <範囲／コミット> をレビューさせて」と指示する。各レビュー担当は自分のレポートを `docs/review/YYYYMMDD-<種別>.md` に書く（ソースと設計書は編集しない）。PM が3本を `review_report.md` に統合する。
 
 ## 別のプロジェクトで使うとき
-1. `CLAUDE.md` と `.claude/` をそのままコピーする。
-2. `PROJECT.md` を同じ節構成（`CLAUDE.md` §8）で新規に書く。特に §7（担当範囲マップ：各ペルソナのパスと「ソースコード」の範囲）は必須。
-3. 各ペルソナは初回起動時に `persona-prompt-review` で自己点検する。プロジェクトに合わない点は `PROJECT.md` 側で吸収し、汎用文書は書き換えない（どうしても必要なら PM が改訂案を出す）。
+1. `bootstrap/README.md`（工程0）に従って、Claude の設定・GitHub の最小準備・作業場所のルールを整える。アカウント単位の設定は初回のみ。
+2. `CLAUDE.md` と `.claude/` をそのままコピーする。
+3. `PROJECT.md` を `bootstrap/PROJECT.template.md` から同じ節構成（`CLAUDE.md` §8）で書く。特に §7（担当範囲マップ：各ペルソナのパスと「ソースコード」の範囲）は必須。
+4. 各ペルソナは初回起動時に `persona-prompt-review` で自己点検する。プロジェクトに合わない点は `PROJECT.md` 側で吸収し、汎用文書は書き換えない（どうしても必要なら PM が改訂案を出す）。
 
 ## 変更のルール
 - 各ペルソナは初回起動時に `persona-prompt-review` で自己点検し、結果を提案として出す。**自分の定義は書き換えない。**
