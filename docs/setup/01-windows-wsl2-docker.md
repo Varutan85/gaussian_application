@@ -14,7 +14,7 @@
 | 2 | CPU 仮想化が有効 | タスクマネージャー > パフォーマンス > CPU > 「仮想化：有効」 | [x] |
 | 3 | NVIDIA ドライバ（Windows 用）を最新化 | PowerShell で `nvidia-smi` → GPU 名とドライバのバージョン（`Driver Version`、新しいドライバでは `KMD Version`）が出る | [x] |
 | 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン（2.x 以降。3.x でも可）が出る | [x] |
-| 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [ ] |
+| 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [x] |
 | 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [ ] |
 | 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [ ] |
 | 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [ ] |
@@ -200,7 +200,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
   - GPU：NVIDIA GeForce RTX 4060 Ti、8188MiB、待機時の使用量 1658MiB（Chrome・VS Code・Claude 等を起動した状態）
 - wsl --version の WSL バージョン：3.0.5.0 / カーネル：6.18.58.1-1
   - WSLg 1.0.79、Direct3D 1.611.1-81528511、DXCore 10.0.26100.1-240331-1435.ge-release
-- Ubuntu のバージョン（lsb_release -d）：（未導入。`wsl -l -v` で「インストールされているディストリビューションはありません」と表示された → §3 の `wsl --install -d Ubuntu` で導入する）
+- Ubuntu のバージョン（lsb_release -d）：Ubuntu 26.04.1 LTS（`wsl -l -v` → `Ubuntu  Running  2`、既定のディストリビューション）
 - free -h：（未実施）
 - docker version：（未実施）
 - コンテナ内 nvidia-smi：（未実施）
@@ -208,7 +208,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - Docker Disk image location：（未実施）
 - git config user.name 設定：（未確認）
 - 詰まった点・メモ：
-  - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だった。
+  - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だったため `wsl --install -d Ubuntu` で導入した。
   - nvidia-smi・wsl --version の表示が手順書の想定と異なったため、期待される出力を修正した（#7）。
 
 ---
