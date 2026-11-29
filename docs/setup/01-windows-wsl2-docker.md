@@ -2,6 +2,7 @@
 
 > 対象タスク：T-004（tasks.md）／対象マシン：`PROJECT.md` §4.1 の開発PC（RTX 4060 Ti 8GB、RAM 16GB）
 > 作成：2026-11-15（設計セッションで人間の依頼により前倒し作成。環境構築AIが T-004 で確認・更新する）
+> しくみ（WSL2 と Docker Desktop の関係・起動の流れ）は `00-wsl-docker-overview.md` を参照。
 > 所要時間の目安：60〜90分（再起動2回を含む）。**管理者権限が必要**。
 
 ---
@@ -10,18 +11,18 @@
 
 | # | 項目 | 確認方法（期待される結果） | 結果 |
 |---|---|---|---|
-| 1 | Windows のバージョン確認 | `winver` → Windows 11（23H2 以降が望ましい）または Windows 10 22H2 | [ ] |
-| 2 | CPU 仮想化が有効 | タスクマネージャー > パフォーマンス > CPU > 「仮想化：有効」 | [ ] |
-| 3 | NVIDIA ドライバ（Windows 用）を最新化 | PowerShell で `nvidia-smi` → GPU 名と Driver Version が出る | [ ] |
-| 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン 2.x が出る | [ ] |
-| 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [ ] |
-| 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [ ] |
-| 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [ ] |
-| 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [ ] |
-| 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [ ] |
-| 10 | Docker のデータ置き場と空き容量を確認 | §9（C: が狭ければ移動） | [ ] |
-| 11 | git の名前・メールを設定 | `git config --global user.name` が空でない | [ ] |
-| 12 | 結果を報告 | §11 のテンプレートを埋めて次のセッションに貼る | [ ] |
+| 1 | Windows のバージョン確認 | `winver` → Windows 11（23H2 以降が望ましい）または Windows 10 22H2 | [x] |
+| 2 | CPU 仮想化が有効 | タスクマネージャー > パフォーマンス > CPU > 「仮想化：有効」 | [x] |
+| 3 | NVIDIA ドライバ（Windows 用）を最新化 | PowerShell で `nvidia-smi` → GPU 名とドライバのバージョン（`Driver Version`、新しいドライバでは `KMD Version`）が出る | [x] |
+| 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン（2.x 以降。3.x でも可）が出る | [x] |
+| 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [x] |
+| 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [x] |
+| 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [x] |
+| 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [x] |
+| 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [x] |
+| 10 | Docker のデータ置き場と空き容量を確認 | §9（C: が狭ければ移動） | [x] |
+| 11 | git の名前・メールを設定 | `git config --global user.name` が空でない | [x] |
+| 12 | 結果を報告 | §11 のテンプレートを埋めて次のセッションに貼る | [x] |
 
 > **NVIDIA Container Toolkit を別途インストールする必要はありません。** Docker Desktop（WSL2 バックエンド）は GPU をそのまま使えます。また、**WSL の中（Ubuntu）に NVIDIA の Linux ドライバを入れてはいけません**（Windows 側のドライバが WSL に自動で渡されるため。入れると壊れます）。
 
@@ -40,8 +41,9 @@
    ```powershell
    nvidia-smi
    ```
-   期待：`NVIDIA GeForce RTX 4060 Ti`、`8188MiB` 前後、`Driver Version` と `CUDA Version` が表示される。
-   → **Driver Version と CUDA Version を控える**（§11 で報告）。
+   期待：`NVIDIA GeForce RTX 4060 Ti`、`8188MiB` 前後、ドライバのバージョンと CUDA のバージョンが表示される。
+   - ドライバによって表示名が異なる：古い表記は `Driver Version`／`CUDA Version`、新しい表記（2026年11月時点の 610 系など）は `KMD Version`／`CUDA UMD Version`。どちらでもよい。
+   → **ドライバのバージョンと CUDA のバージョンを控える**（§11 で報告）。
 
 ## 3. WSL2 のインストール
 
@@ -63,7 +65,8 @@ wsl --version
 wsl -l -v
 ```
 
-期待：`WSL バージョン: 2.x.x`、一覧に `Ubuntu  Running/Stopped  2`。
+期待：`WSL バージョン: 2.x.x` 以降（2026年11月時点では 3.x）、一覧に `Ubuntu  Running/Stopped  2`。
+- 注意：`wsl --version` の「WSL バージョン」は WSL 本体（アプリ）のバージョン。ディストリビューションが WSL2 で動いているかは `wsl -l -v` の VERSION 列（2 であること）で確認する。
 VERSION が 1 なら：`wsl --set-version Ubuntu 2`
 
 ## 4. `.wslconfig`（メモリ割り当て）
@@ -92,13 +95,19 @@ RAM 16GB のうち 10GB を WSL（＝Docker）に割り当て、スワップを 
 ## 5. Docker Desktop のインストール
 
 1. https://www.docker.com/products/docker-desktop/ から Windows（AMD64）版をダウンロードしてインストール。
-   - インストーラーの「**Use WSL 2 instead of Hyper-V**」にチェック。
+   - インストーラーに「**Use WSL 2 instead of Hyper-V**」が表示されたらチェックする。
+   - 表示されなくても問題ない：Windows 11／10 **Home** には Hyper-V がないため、この選択肢は出ず、自動で WSL 2 が使われる（2026-11-29、Windows 11 Home 25H2 で確認）。手順 4 の設定で WSL 2 になっていることを確認すればよい。
 2. インストール後、Windows からサインアウト／再起動を求められたら従う。
 3. Docker Desktop を起動 → 利用規約に同意（サインインは任意）。
-4. 設定（歯車）を確認：
-   - General：**Use the WSL 2 based engine** が ON
-   - Resources > WSL integration：**Ubuntu** を ON（Ubuntu の中から `docker` コマンドを使うため）
-   - 「Start Docker Desktop when you sign in」は好みで（デモ用途なら ON が楽）
+4. Docker Desktop の画面で **Settings（設定）** を開いて確認する（左メニューの「Settings」、または右上の歯車）。
+   - 2026年11月時点の新しい設定画面では、項目が1ページにまとまっている。右上の検索欄に語句を入れると探しやすい。旧画面に戻したいときは上部の「Go to classic Settings」。
+   - **Choose Virtual Machine Manager (VMM)** が **WSL 2**（旧画面では General の「Use the WSL 2 based engine」が ON）。Home では選択肢がなく WSL 2 固定の場合もある。
+   - **WSL integration**：「**Enable integration with my default WSL distro**」を **ON**（Ubuntu の中から `docker` コマンドを使うため。既定のディストリビューションが Ubuntu であることは `wsl -l -v` の `*` で確認できる）。Ubuntu の個別スイッチが表示される場合はそれも ON。
+   - **Start Docker Desktop when you sign in to your computer**（検索欄に「sign in」）は **OFF を推奨**。Docker Desktop が常駐していると WSL も止まらず、`.wslconfig` の上限（10GB）までメモリを使い続けることがあり、普段の PC 利用が重くなるため。開発・デモのときだけ起動する。
+     - 補足：Docker Desktop を終了（タスクトレイのクジラを右クリック →「Quit Docker Desktop」）すれば、WSL はしばらくして自動で止まり、メモリは Windows に戻る。すぐ戻したいときは PowerShell で `wsl --shutdown`。
+     - 設定に項目が見つからない場合：タスクマネージャー →「スタートアップ アプリ」→「Docker Desktop」を右クリック →「無効化」。
+   - 「Apply」ボタンが出たら押す（新しい画面では自動保存の場合もある）。
+   - VM resources（メモリ・CPU）は WSL 2 の場合 Docker 側では設定しない（§4 の `.wslconfig` で管理）。
 5. 確認（PowerShell と Ubuntu の両方で）：
    ```bash
    docker version
@@ -130,6 +139,7 @@ docker run --rm -it --gpus=all nvcr.io/nvidia/k8s/cuda-sample:nbody nbody -gpu -
 ```
 
 期待：最後に `= xxxx.xxx single-precision GFLOP/s at 20 flops per interaction` のような行が出る。数値を控える（§11）。
+- 途中に `MapSMtoCores for SM 8.9 is undefined` や `"Ampere"` と表示されるのは、サンプルが古く RTX 40 系（Ada、SM 8.9）を知らないだけで、問題ない（RTX 4060 Ti で約 11,000 GFLOP/s）。
 
 ## 9. Docker のデータ置き場と空き容量
 
@@ -160,6 +170,9 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 |---|---|
 | `wsl --install` で「仮想マシン プラットフォームを有効にしてください」 | §1 の仮想化が無効。BIOS で VT-x を有効化 |
 | `WslRegisterDistribution failed with error: 0x80370102` | 同上（仮想化無効） |
+| Ubuntu で `docker` が `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock` | WSL integration を ON にする前から開いていた Ubuntu を使っている。Ubuntu を `exit` で閉じて開き直す。直らなければ `groups` に `docker` があるか確認し、なければ `sudo usermod -aG docker $USER` の後に開き直す。**`sudo chmod 666 /var/run/docker.sock` は使わない**（誰でも Docker＝実質 root を操作できるようになる） |
+| Ubuntu で `docker` が `dial unix /var/run/docker.sock: connect: no such file or directory` | Docker Desktop と Ubuntu の連携が切れている（`wsl --terminate`／`wsl --shutdown` の後など）。Docker Desktop を終了（タスクトレイのクジラ →「Quit Docker Desktop」）→ 起動し直し、「Engine running」になってから Ubuntu を開き直す |
+| `docker run` で `error getting credentials - err: exec: "docker-credential-desktop.exe": executable file not found in $PATH` | Docker Desktop を入れる前から開いていた PowerShell／ターミナルから `wsl` を起動したため、Docker のフォルダが PATH に入っていない。**PowerShell のウィンドウを閉じて開き直して**から `wsl` で入り直す |
 | Docker Desktop が「WSL 2 installation is incomplete」 | PowerShell（管理者）で `wsl --update` → PC 再起動 |
 | `docker: Error response from daemon: could not select device driver "" with capabilities: [[gpu]]` | Windows の NVIDIA ドライバが古い／Docker Desktop が WSL2 エンジンでない。§2 と §5-4 を確認し、`wsl --shutdown` 後に Docker Desktop を再起動 |
 | コンテナ内 `nvidia-smi` で `Failed to initialize NVML` | Ubuntu 内に Linux ドライバを入れてしまった可能性。`dpkg -l | grep nvidia` の結果を相談時に貼る |
@@ -175,7 +188,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 ## T-004 セットアップ結果（YYYY-MM-DD）
 - Windows：（winver の表示 例：Windows 11 24H2 26100.xxxx）
 - 仮想化：有効 / 無効
-- NVIDIA Driver Version：     / CUDA Version（nvidia-smi 表示）：
+- NVIDIA ドライバ（Driver／KMD Version）：     / CUDA（CUDA／CUDA UMD Version）：
 - wsl --version の WSL バージョン：      / カーネル：
 - Ubuntu のバージョン（lsb_release -d）：
 - free -h：Mem total =     、Swap total =
@@ -186,6 +199,33 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - git config user.name 設定：済 / 未
 - 詰まった点・メモ：
 ```
+
+## 12. 実施記録
+
+> 手順に沿って実施した結果を、日付ごとに追記する（§11 のテンプレートに沿う）。
+
+### T-004 セットアップ結果（2026-11-29、完了）
+- Windows：Windows 11 Home 25H2（OS ビルド 26200.9974）
+- 仮想化：有効（i7-14700F、20コア／28論理プロセッサ）
+- NVIDIA ドライバ（KMD Version）：610.88 / CUDA（CUDA UMD Version）：13.3
+  - GPU：NVIDIA GeForce RTX 4060 Ti、8188MiB、待機時の使用量 1658MiB（Chrome・VS Code・Claude 等を起動した状態）
+- wsl --version の WSL バージョン：3.0.5.0 / カーネル：6.18.58.1-1
+  - WSLg 1.0.79、Direct3D 1.611.1-81528511、DXCore 10.0.26100.1-240331-1435.ge-release
+- Ubuntu のバージョン（lsb_release -d）：Ubuntu 26.04.1 LTS（`wsl -l -v` → `Ubuntu  Running  2`、既定のディストリビューション）
+- free -h：Mem total = 9.7Gi、Swap total = 8.0Gi（`.wslconfig`：memory=10GB、swap=8GB）
+- docker version：Client = 29.9.3、Server = Docker Desktop 4.100.1（Engine 29.9.3、containerd v2.4.2）。`docker run --rm hello-world` OK
+- コンテナ内 nvidia-smi：OK（`nvidia/cuda:12.6.3-base-ubuntu24.04`。NVIDIA-SMI 610.57.01／KMD 610.88／CUDA UMD 13.3、RTX 4060 Ti、使用量 1751MiB / 8188MiB）
+- nbody：11474.835 GFLOP/s（34816 bodies、10 iterations 21.127 ms）
+- Docker Disk image location：既定（C: ドライブ）のまま（C: の空き：329GB。100GB 以上のため移動不要）。`docker system df` OK（イメージ 3件、809.7MB）
+- git config user.name 設定：済（Windows・Ubuntu の両方、Varutan85）
+- 詰まった点・メモ：
+  - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だったため `wsl --install -d Ubuntu` で導入した。
+  - nvidia-smi・wsl --version の表示が手順書の想定と異なったため、期待される出力を修正した（#7）。
+  - Docker Desktop：Windows 11 Home のためインストーラーに「Use WSL 2 instead of Hyper-V」は出なかった（自動で WSL 2）。設定画面が新デザインで、手順書の項目名と違っていた（§5 を修正）。
+  - Ubuntu から docker を使えるまでに3回エラーが出た（いずれも「よくある失敗」に追記）：
+    1. `permission denied ... docker.sock`：WSL integration を ON にする前から開いていた Ubuntu だった。
+    2. `wsl --terminate Ubuntu` 後に `no such file or directory ... docker.sock`：Docker Desktop との連携が切れた。Docker Desktop の再起動で解消。
+    3. `docker-credential-desktop.exe: executable file not found in $PATH`：Docker Desktop を入れる前から開いていた PowerShell から `wsl` を起動していた。PowerShell を開き直して解消。
 
 ---
 
