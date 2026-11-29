@@ -12,8 +12,8 @@
 |---|---|---|---|
 | 1 | Windows のバージョン確認 | `winver` → Windows 11（23H2 以降が望ましい）または Windows 10 22H2 | [ ] |
 | 2 | CPU 仮想化が有効 | タスクマネージャー > パフォーマンス > CPU > 「仮想化：有効」 | [ ] |
-| 3 | NVIDIA ドライバ（Windows 用）を最新化 | PowerShell で `nvidia-smi` → GPU 名と Driver Version が出る | [ ] |
-| 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン 2.x が出る | [ ] |
+| 3 | NVIDIA ドライバ（Windows 用）を最新化 | PowerShell で `nvidia-smi` → GPU 名とドライバのバージョン（`Driver Version`、新しいドライバでは `KMD Version`）が出る | [ ] |
+| 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン（2.x 以降。3.x でも可）が出る | [ ] |
 | 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [ ] |
 | 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [ ] |
 | 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [ ] |
@@ -40,8 +40,9 @@
    ```powershell
    nvidia-smi
    ```
-   期待：`NVIDIA GeForce RTX 4060 Ti`、`8188MiB` 前後、`Driver Version` と `CUDA Version` が表示される。
-   → **Driver Version と CUDA Version を控える**（§11 で報告）。
+   期待：`NVIDIA GeForce RTX 4060 Ti`、`8188MiB` 前後、ドライバのバージョンと CUDA のバージョンが表示される。
+   - ドライバによって表示名が異なる：古い表記は `Driver Version`／`CUDA Version`、新しい表記（2026年11月時点の 610 系など）は `KMD Version`／`CUDA UMD Version`。どちらでもよい。
+   → **ドライバのバージョンと CUDA のバージョンを控える**（§11 で報告）。
 
 ## 3. WSL2 のインストール
 
@@ -63,7 +64,8 @@ wsl --version
 wsl -l -v
 ```
 
-期待：`WSL バージョン: 2.x.x`、一覧に `Ubuntu  Running/Stopped  2`。
+期待：`WSL バージョン: 2.x.x` 以降（2026年11月時点では 3.x）、一覧に `Ubuntu  Running/Stopped  2`。
+- 注意：`wsl --version` の「WSL バージョン」は WSL 本体（アプリ）のバージョン。ディストリビューションが WSL2 で動いているかは `wsl -l -v` の VERSION 列（2 であること）で確認する。
 VERSION が 1 なら：`wsl --set-version Ubuntu 2`
 
 ## 4. `.wslconfig`（メモリ割り当て）
@@ -175,7 +177,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 ## T-004 セットアップ結果（YYYY-MM-DD）
 - Windows：（winver の表示 例：Windows 11 24H2 26100.xxxx）
 - 仮想化：有効 / 無効
-- NVIDIA Driver Version：     / CUDA Version（nvidia-smi 表示）：
+- NVIDIA ドライバ（Driver／KMD Version）：     / CUDA（CUDA／CUDA UMD Version）：
 - wsl --version の WSL バージョン：      / カーネル：
 - Ubuntu のバージョン（lsb_release -d）：
 - free -h：Mem total =     、Swap total =
