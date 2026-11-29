@@ -1,0 +1,43 @@
+# ---- データ・生成物（PROJECT.md §4.2：Docker ボリュームに置き、リポジトリに入れない）
+/data/
+/models/
+*.ply
+*.splat
+*.spz
+
+# ---- 秘密情報・ローカル設定
+.env
+.env.*
+!.env.example
+
+# ---- Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ---- Node／frontend
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# ---- エディタ・OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Claude Code のローカル設定（個人用。共有する設定は .claude/settings.json に置く）
+.claude/settings.local.json
