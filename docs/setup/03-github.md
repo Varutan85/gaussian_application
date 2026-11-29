@@ -1,7 +1,7 @@
 # 03. GitHub リポジトリ設定と CI の使い方
 
 > 対象タスク：T-007（tasks.md）、Issue #15
-> 作成：2026-11-29（環境構築AI）
+> 作成：2026-11-29（環境構築AI）／改訂：2026-11-29（人間がリポジトリを**公開**に変更。ルールセットを使う 3B を現行の手順にし、fork からの PR とシークレット漏えい防止の設定を追加）
 > 所要時間の目安：10〜15分（すべてブラウザの GitHub 画面。再起動なし）
 > 必要な権限：リポジトリの **Admin**（オーナーの人間のみ。AI は設定を変えない）
 > 書き方の型：スキル `manual-setup-guide`（`CLAUDE.md` §2.5「事前確認 → バックアップ → 実施 → 事後確認」）
@@ -13,10 +13,10 @@
 
 - CI は `.github/workflows/ci.yml`。PR を作る・PR に push する・`main` に push すると自動で走る。
 - 見るべきチェックは **`ci-ok` の1つだけ**（backend・frontend の全ジョブの結果をまとめたもの）。
-- **このリポジトリ（Private＋無料プラン）では、ブランチ保護もルールセットも使えない。** GitHub の API が `Upgrade to GitHub Pro or make this repository public to enable this feature.`（HTTP 403）を返すことを 2026-11-29 に確認した。
-  - そのため「CI が失敗している PR はマージできない」を **GitHub に強制させることはできない**。赤い PR でもマージボタンは押せてしまう。
-  - 代わりに、**マージするのは人間だけ**とし、マージ前に §4 のチェックリストを人間が確認する（運用ルール。`CLAUDE.md` 7.6 原案、`docs/proposals/20261129-env-t007-git-flow-and-branch-protection.md`）。
-  - 将来 GitHub Pro にする／公開する場合は §3B でルールセットを設定する。
+- **このリポジトリは 2026-11-29 に公開（Public）にした。** 無料プランでも公開リポジトリならルールセットが使えるので、§3B で `main` を守る（CI の `ci-ok` が緑でないとマージできない、force push・削除の禁止、マージコミットのみ）。
+  - 公開前（Private＋無料プラン）は、ブランチ保護・ルールセットの API が `Upgrade to GitHub Pro or make this repository public to enable this feature.`（HTTP 403）を返し、使えなかった。非公開に戻した場合は §3A（運用ルール）に戻る。
+  - ルールセットがあっても、**マージするのは人間だけ**で、マージ前に §4 のチェックリストを確認する（`CLAUDE.md` 7.6 原案、`docs/proposals/20261129-env-t007-git-flow-and-branch-protection.md`）。
+- 公開リポジトリなので、**誰でも中身と履歴を読める・fork できる**。秘密情報・個人情報を入れないこと（手順 2b で GitHub の自動検出も有効にする）。公開直前の精査結果は §6。
 
 ```mermaid
 flowchart LR
@@ -35,8 +35,9 @@ flowchart LR
 | # | 項目 | 事前確認の結果 | 実施／スキップ | 事後確認 | 実施日 |
 |---|---|---|---|---|---|
 | 1 | マージ方式（マージコミットのみ） | AI が API で確認：Squash 無効・Rebase 無効・マージコミット有効（2026-11-29） | スキップ見込み（目的の状態） | | |
-| 2 | Actions の権限（GitHub 製の Action のみ、トークンは読み取り） | | | | |
-| 3 | ブランチ保護（3A：運用ルール／3B：ルールセット） | AI が API で確認：403（使えない）（2026-11-29） | 3A | | |
+| 2 | Actions の権限（GitHub 製の Action のみ、トークンは読み取り、fork からの PR は承認制） | （API は AI の環境から読めないため画面で確認） | | | |
+| 2b | シークレットの漏えい防止（Secret Protection・Push protection） | AI が API で確認：どちらも disabled（2026-11-29） | 実施 | | |
+| 3 | `main` の保護（3B：ルールセット） | AI が API で確認：公開済み、ルールセットは0件（2026-11-29） | 3B | | |
 | 4 | マージ前チェックリストの運用開始 | — | — | — | |
 | 5 | CI の動作確認（ダミー PR） | — | AI が実施（§5） | | |
 
@@ -93,6 +94,7 @@ flowchart LR
 |---|---|
 | 「Actions permissions」 | 「Allow 〈オーナー名〉, and select non-〈オーナー名〉, actions and reusable workflows」で、「Allow actions created by GitHub」にチェック |
 | 「Workflow permissions」 | 「Read repository contents and packages permissions」 |
+| 「Approval for running fork pull request workflows from contributors」 | 「Require approval for all external contributors」 |
 
 | 結果 | 次にやること |
 |---|---|
@@ -107,6 +109,7 @@ flowchart LR
 #### 2-3. 実施
 1. 「Actions permissions」で「Allow 〈オーナー名〉, and select non-〈オーナー名〉, actions and reusable workflows」を選び、「Allow actions created by GitHub」にチェック。下の入力欄は空のまま。「Save」。
 2. 「Workflow permissions」で「Read repository contents and packages permissions」を選び、「Allow GitHub Actions to create and approve pull requests」は**チェックなし**。「Save」。
+3. 「Approval for running fork pull request workflows from contributors」で「Require approval for all external contributors」を選び、「Save」。公開リポジトリでは他人が fork から PR を出せるため、知らない人のコードが CI で勝手に走らないようにする（このリポジトリの CI は読み取り権限だけだが、実行時間の消費や不審なコードの実行を避ける）。
 
 #### 2-4. 事後確認
 - 2-1 の目的の値になっている。
@@ -115,6 +118,39 @@ flowchart LR
 | 症状 | 原因 | 対処（切り戻し） |
 |---|---|---|
 | CI が `... is not allowed to be used` で失敗 | 使っている Action が許可されていない | 2-3 の1で「Allow actions created by GitHub」にチェックがあるか確認。直らなければ 2-2 の状態に戻して AI に相談 |
+
+---
+
+## 手順 2b. シークレットの漏えい防止を有効にする
+
+- 実行する場所：ブラウザ > リポジトリ > **Settings > Advanced Security**（「Security」欄）
+- 根拠：公開リポジトリでは、トークン等をうっかり push すると誰でも読める。GitHub の Secret Protection（シークレットの検出）と Push protection（push 時に止める）は、公開リポジトリなら無料で使える。
+
+#### 2b-1. 事前確認
+「Secret Protection」と、その下の「Push protection」の状態を見る（変更しない）。
+
+| 結果 | 次にやること |
+|---|---|
+| 両方とも有効（ボタンが「Disable」） | **2b-2・2b-3 をスキップ**し、2b-4 へ |
+| 「Enable」ボタンが出ている（2026-11-29 に AI が API で確認した状態：どちらも disabled） | 2b-3 へ |
+
+#### 2b-2. バックアップ
+- 不要（検出機能を有効にするだけで、既存の設定・データは変わらない）。戻し方は 2b-4 の表。
+
+#### 2b-3. 実施
+1. 「Secret Protection」の右の「Enable」を押し、確認画面で「Enable Secret Protection」。
+2. 下に出る「Push protection」の「Enable」を押す。
+3. （任意）同じ画面の「Private vulnerability reporting」を Enable にすると、外部の人が脆弱性を非公開で報告できる。
+4. （任意）「Dependabot alerts」を Enable にすると、依存ライブラリの既知の脆弱性を知らせてくれる。
+
+#### 2b-4. 事後確認
+- 同じ画面で「Secret Protection」「Push protection」のボタンが「Disable」になっている。
+- 「Security」タブ > 「Secret scanning」にアラートが無い（あれば中身を AI に見せて相談。履歴に残った秘密情報は、消すだけでなく**無効化（再発行）**が必要）。
+
+| 症状 | 原因 | 対処（切り戻し） |
+|---|---|---|
+| push が「Push cannot contain secrets」で拒否される | 秘密情報らしき文字列を含んでいる | コミットから取り除く。誤検出なら画面の案内に従って理由を付けて許可する |
+| 検出が邪魔で作業できない | — | Push protection の「Disable」（理由を Issue に残す） |
 
 ---
 
@@ -128,20 +164,19 @@ flowchart LR
 
 | 結果 | 次にやること |
 |---|---|
-| Upgrade の案内が出る（Private＋無料プラン。**2026-11-29 時点の状態**） | **3A**（運用ルールで守る） |
-| ルールセットの作成画面が開く（Pro 以上、または公開リポジトリ） | **3B**（ルールセットを設定） |
+| ルールセットの作成画面が開く（公開リポジトリ。**2026-11-29 の公開後の状態**） | **3B**（ルールセットを設定） |
+| Upgrade の案内が出る（Private＋無料プラン。公開前の状態） | **3A**（運用ルールで守る） |
 
-### 3A. 運用ルールで守る（現在のこのリポジトリ）
+### 3A. 運用ルールで守る（Private＋無料プランの場合。公開前のこのリポジトリ）
 
 - バックアップ：不要（GitHub の設定を変えないため）。
 - 実施：GitHub の設定変更はない。次を守る。
   1. **人間は `main` に直接 push しない。** 変更は必ず PR から入れる。
   2. **AI はマージしない**（`git-commit-pr` スキル §5）。force push もしない。
   3. マージ前に §4 のチェックリストを確認する。
-- 事後確認：§4 を初めて使った PR（T-007 の PR #16）で、チェックリストを確認してからマージした。
 - 限界（知っておくこと）：GitHub は CI が赤い PR のマージも、`main` への直接 push も止めない。うっかり押さないよう、§4 の確認を習慣にする。
 
-### 3B. ルールセットで守る（GitHub Pro にした場合、または公開した場合）
+### 3B. ルールセットで守る（現在のこのリポジトリ：公開。GitHub Pro 以上でも同じ）
 
 > **注意：承認（Approvals）の数。** この体制では、AI が人間の GitHub アカウントの権限で PR を作るため、**PR の作成者＝人間本人**になる。GitHub は作成者が自分の PR を承認することを認めないので、「承認1件必須」にすると**すべての PR がマージできなくなる**。人間が1人の間は **Required approvals を 0** にし、「人間の承認」は §4 の確認（マージする行為そのもの）で代える。AI 用に別の GitHub アカウント（またはGitHub App）を用意した場合だけ、1 にしてよい。
 
@@ -167,7 +202,7 @@ Settings > Rules > Rulesets > **New ruleset > New branch ruleset**
 | Target branches | 「Add target」>「Include default branch」 |
 | Restrict deletions | チェック |
 | Require a pull request before merging | チェック。Required approvals：**0**（上の注意を参照）。「Require conversation resolution before merging」にチェック。「Allowed merge methods」は **Merge** だけ |
-| Require status checks to pass | チェック。「Add checks」で **`ci-ok`** を追加（一覧に出ないときは、先に PR で CI を1回走らせる）。「Require branches to be up to date before merging」は任意（チェックすると、`main` が進むたびにブランチの更新が必要になる） |
+| Require status checks to pass | チェック。「Add checks」で **`ci-ok`** を追加し、提供元は「GitHub Actions」を選ぶ（一覧に出ないときは、先に PR で CI を1回走らせる。PR #16 で走らせ済み）。「Require branches to be up to date before merging」は任意（チェックすると、`main` が進むたびにブランチの更新が必要になる） |
 | Block force pushes | チェック |
 
 「Create」を押す。
@@ -205,6 +240,7 @@ CI が赤のとき：PR の「Checks」タブ > 失敗したジョブ > 赤い�
 - 方法：
   1. T-007 のブランチ（`ci/15-t007-ci`）の PR #16 で、CI が成功（`ci-ok` が緑）することを確認する。
   2. そこから派生させた使い捨てのブランチで、わざと lint・型・テストを失敗させる変更を1コミット入れ、下書き PR を作る。`ci-ok` が赤になることを確認したら、PR を閉じてブランチを消す（`main` には何も入らない）。
+  3. 3B のルールセットを設定した後、同じ方法でもう一度ダミー PR を作り、マージがブロックされること（API の `mergeable_state` が `blocked`、画面のマージボタンが押せない）を確認する。
 - 結果：§6 に記録する。
 
 ---
@@ -214,7 +250,10 @@ CI が赤のとき：PR の「Checks」タブ > 失敗したジョブ > 赤い�
 | 日付 | 確認内容 | 結果 |
 |---|---|---|
 | 2026-11-29 | API でリポジトリ設定を確認（AI） | Private。Squash 無効・Rebase 無効・マージコミット有効・マージ後のブランチ自動削除 有効。ブランチ保護・ルールセットは 403（無料プランの Private のため使えない） |
-| | 手順 1・2 の事後確認（人間） | （未記入） |
+| 2026-11-29 | リポジトリを公開に変更（人間） | API で `visibility: public` を確認。ルールセットは0件（403 ではなく空の一覧が返る＝使える状態） |
+| 2026-11-29 | 公開範囲の精査（AI） | 全ブランチ・全履歴（66コミット、ファイルの全版 114 件）、Issue・PR の本文とコメント（18件）、コミットメッセージを検査。**トークン・鍵・パスワード・個人のメールアドレス・LAN の IP・PC のユーザー名を含むパス・画像や生成物は無し**。メールは GitHub の noreply と Anthropic の共通アドレスのみ。公開される情報として、開発 PC の構成（CPU・GPU・メモリ・OS のバージョン）と作業フォルダのパス（`PROJECT.md` §4）がある。T-001 のブランチに Python のキャッシュ（`docker/backend/spike/triposplat/__pycache__/bench.cpython-313.pyc`）が入っている（中身はクラウド作業環境のパスのみで個人情報ではない。T-001 の PR で削除を推奨） |
+| 2026-11-29 | Secret Protection・Push protection（AI が API で確認） | どちらも disabled → 手順 2b で有効化を依頼 |
+| | 手順 1・2・2b・3B の事後確認（人間） | （未記入） |
 | 2026-11-29 | 本 PR #16 の CI（AI） | run 46263068673：backend（ruff check／ruff format／mypy／pytest）・frontend（lint／typecheck／Vitest／build）・`ci-ok` がすべて success |
 | 2026-11-29 | ダミー PR #17（§5、AI） | 修正前 run 46262869736：backend は ruff、frontend は Typecheck で停止し、後続のチェックが未実行 → 「インストールに成功していれば全チェックを走らせる」に `ci.yml` を修正。修正後 run 46263071957：backend の4チェック、frontend の Typecheck／Vitest／Build、`ci-ok` が failure（frontend の lint はダミーの誤りを検出対象にしていないため success）。PR の `mergeable` は `true`（`mergeable_state: unstable`）のままで、GitHub はマージを止めないことを確認（§3A）。PR は閉じた（マージしていない） |
 
