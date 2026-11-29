@@ -93,6 +93,7 @@ flowchart LR
 | 場所 | 目的の値 |
 |---|---|
 | 「Actions permissions」 | 「Allow 〈オーナー名〉, and select non-〈オーナー名〉, actions and reusable workflows」で、「Allow actions created by GitHub」にチェック |
+| 「Require actions to be pinned to a full-length commit SHA」 | チェック（2026-11-29 人間が有効化。`ci.yml` の Action はコミットの SHA で固定済み） |
 | 「Workflow permissions」 | 「Read repository contents and packages permissions」 |
 | 「Approval for running fork pull request workflows from contributors」 | 「Require approval for all external contributors」 |
 
@@ -107,7 +108,8 @@ flowchart LR
 - 戻し方：スクリーンショットのとおりに選び直して「Save」。
 
 #### 2-3. 実施
-1. 「Actions permissions」で「Allow 〈オーナー名〉, and select non-〈オーナー名〉, actions and reusable workflows」を選び、「Allow actions created by GitHub」にチェック。下の入力欄は空のまま。「Save」。
+1. 「Actions permissions」で「Allow 〈オーナー名〉, and select non-〈オーナー名〉, actions and reusable workflows」を選び、「Allow actions created by GitHub」にチェック。下の入力欄は空のまま。「Require actions to be pinned to a full-length commit SHA」にチェック（Action の差し替え攻撃を防ぐ。チェックすると、ワークフローの `uses:` をタグではなく40桁の SHA で書く必要がある）。「Save」。
+   - 似た名前の「Allow 〈オーナー名〉 actions and reusable workflows」（3つ目）は**選ばない**。自分のリポジトリの Action しか使えず、GitHub 製の `actions/checkout` 等がブロックされて CI が失敗する。
 2. 「Workflow permissions」で「Read repository contents and packages permissions」を選び、「Allow GitHub Actions to create and approve pull requests」は**チェックなし**。「Save」。
 3. 「Approval for running fork pull request workflows from contributors」で「Require approval for all external contributors」を選び、「Save」。公開リポジトリでは他人が fork から PR を出せるため、知らない人のコードが CI で勝手に走らないようにする（このリポジトリの CI は読み取り権限だけだが、実行時間の消費や不審なコードの実行を避ける）。
 
@@ -117,6 +119,7 @@ flowchart LR
 
 | 症状 | 原因 | 対処（切り戻し） |
 |---|---|---|
+| CI が `must be pinned to a full-length commit SHA` で失敗 | `uses:` がタグ（`@v6` 等）のまま | `ci.yml` の先頭コメントの方法で SHA に置き換える |
 | CI が `... is not allowed to be used` で失敗 | 使っている Action が許可されていない | 2-3 の1で「Allow actions created by GitHub」にチェックがあるか確認。直らなければ 2-2 の状態に戻して AI に相談 |
 
 ---
@@ -202,7 +205,7 @@ Settings > Rules > Rulesets > **New ruleset > New branch ruleset**
 | Target branches | 「Add target」>「Include default branch」 |
 | Restrict deletions | チェック |
 | Require a pull request before merging | チェック。Required approvals：**0**（上の注意を参照）。「Require conversation resolution before merging」にチェック。「Allowed merge methods」は **Merge** だけ |
-| Require status checks to pass | チェック。「Add checks」で **`ci-ok`** を追加し、提供元は「GitHub Actions」を選ぶ（一覧に出ないときは、先に PR で CI を1回走らせる。PR #16 で走らせ済み）。「Require branches to be up to date before merging」は任意（チェックすると、`main` が進むたびにブランチの更新が必要になる） |
+| Require status checks to pass | **チェック（忘れやすい。これが無いと CI が赤でもマージできてしまう）**。「Add checks」で **`ci-ok`** を追加し、提供元は「GitHub Actions」を選ぶ（一覧に出ないときは、先に PR で CI を1回走らせる。PR #16 で走らせ済み）。「Require branches to be up to date before merging」は任意（チェックすると、`main` が進むたびにブランチの更新が必要になる） |
 | Block force pushes | チェック |
 
 「Create」を押す。

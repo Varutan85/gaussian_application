@@ -42,6 +42,6 @@
 
 | 名称 | バージョン／リビジョン | 種別 | ライセンス | 用途 | 注意事項 | 確認元 | 記録者・日付 |
 |---|---|---|---|---|---|---|---|
-| actions/checkout | v6 | GitHub Action | MIT | CI でリポジトリを取得（開発ツール） | GitHub 製。配布物に含まれない | リポジトリの LICENSE | Env 2026-11-29 |
-| actions/setup-python | v6 | GitHub Action | MIT | CI で Python 3.12 を用意（開発ツール） | GitHub 製。配布物に含まれない | リポジトリの LICENSE | Env 2026-11-29 |
-| actions/setup-node | v6 | GitHub Action | MIT | CI で Node 22 を用意（開発ツール） | GitHub 製。配布物に含まれない | リポジトリの LICENSE | Env 2026-11-29 |
+| actions/checkout | v6 | GitHub Action | MIT | CI でリポジトリを取得（開発ツール） | GitHub 製。配布物に含まれない。2026-11-29 追記：v6.1.0（`d23441a`）に SHA 固定 | リポジトリの LICENSE | Env 2026-11-29 |
+| actions/setup-python | v6 | GitHub Action | MIT | CI で Python 3.12 を用意（開発ツール） | GitHub 製。配布物に含まれない。2026-11-29 追記：v6.3.0（`ece7cb0`）に SHA 固定 | リポジトリの LICENSE | Env 2026-11-29 |
+| actions/setup-node | v6 | GitHub Action | MIT | CI で Node 22 を用意（開発ツール） | GitHub 製。配布物に含まれない。2026-11-29 追記：v6.5.0（`2499707`）に SHA 固定 | リポジトリの LICENSE | Env 2026-11-29 |
