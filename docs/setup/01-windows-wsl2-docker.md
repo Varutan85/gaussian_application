@@ -15,7 +15,7 @@
 | 3 | NVIDIA ドライバ（Windows 用）を最新化 | PowerShell で `nvidia-smi` → GPU 名とドライバのバージョン（`Driver Version`、新しいドライバでは `KMD Version`）が出る | [x] |
 | 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン（2.x 以降。3.x でも可）が出る | [x] |
 | 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [x] |
-| 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [ ] |
+| 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [x] |
 | 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [ ] |
 | 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [ ] |
 | 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [ ] |
@@ -201,7 +201,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - wsl --version の WSL バージョン：3.0.5.0 / カーネル：6.18.58.1-1
   - WSLg 1.0.79、Direct3D 1.611.1-81528511、DXCore 10.0.26100.1-240331-1435.ge-release
 - Ubuntu のバージョン（lsb_release -d）：Ubuntu 26.04.1 LTS（`wsl -l -v` → `Ubuntu  Running  2`、既定のディストリビューション）
-- free -h：（未実施）
+- free -h：Mem total = 9.7Gi、Swap total = 8.0Gi（`.wslconfig`：memory=10GB、swap=8GB）
 - docker version：（未実施）
 - コンテナ内 nvidia-smi：（未実施）
 - nbody：（未実施）
