@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+
+# 環境変数・秘密情報（雛形の .env.example はコミットする）
+.env
+.env.*
+!.env.example
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+desktop.ini
