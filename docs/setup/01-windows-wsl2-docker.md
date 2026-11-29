@@ -19,9 +19,9 @@
 | 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [x] |
 | 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [x] |
 | 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [x] |
-| 10 | Docker のデータ置き場と空き容量を確認 | §9（C: が狭ければ移動） | [ ] |
-| 11 | git の名前・メールを設定 | `git config --global user.name` が空でない | [ ] |
-| 12 | 結果を報告 | §11 のテンプレートを埋めて次のセッションに貼る | [ ] |
+| 10 | Docker のデータ置き場と空き容量を確認 | §9（C: が狭ければ移動） | [x] |
+| 11 | git の名前・メールを設定 | `git config --global user.name` が空でない | [x] |
+| 12 | 結果を報告 | §11 のテンプレートを埋めて次のセッションに貼る | [x] |
 
 > **NVIDIA Container Toolkit を別途インストールする必要はありません。** Docker Desktop（WSL2 バックエンド）は GPU をそのまま使えます。また、**WSL の中（Ubuntu）に NVIDIA の Linux ドライバを入れてはいけません**（Windows 側のドライバが WSL に自動で渡されるため。入れると壊れます）。
 
@@ -203,7 +203,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 
 > 手順に沿って実施した結果を、日付ごとに追記する（§11 のテンプレートに沿う）。
 
-### T-004 セットアップ結果（2026-11-29、実施中）
+### T-004 セットアップ結果（2026-11-29、完了）
 - Windows：Windows 11 Home 25H2（OS ビルド 26200.9974）
 - 仮想化：有効（i7-14700F、20コア／28論理プロセッサ）
 - NVIDIA ドライバ（KMD Version）：610.88 / CUDA（CUDA UMD Version）：13.3
@@ -215,8 +215,8 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - docker version：Client = 29.9.3、Server = Docker Desktop 4.100.1（Engine 29.9.3、containerd v2.4.2）。`docker run --rm hello-world` OK
 - コンテナ内 nvidia-smi：OK（`nvidia/cuda:12.6.3-base-ubuntu24.04`。NVIDIA-SMI 610.57.01／KMD 610.88／CUDA UMD 13.3、RTX 4060 Ti、使用量 1751MiB / 8188MiB）
 - nbody：11474.835 GFLOP/s（34816 bodies、10 iterations 21.127 ms）
-- Docker Disk image location：既定（C: ドライブ）のまま（C: の空き：329GB。100GB 以上のため移動不要）
-- git config user.name 設定：（未確認）
+- Docker Disk image location：既定（C: ドライブ）のまま（C: の空き：329GB。100GB 以上のため移動不要）。`docker system df` OK（イメージ 3件、809.7MB）
+- git config user.name 設定：Windows 側は済（Varutan85）。Ubuntu 側は未設定（Ubuntu の中でコミットするときに §10 のコマンドを実行する）
 - 詰まった点・メモ：
   - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だったため `wsl --install -d Ubuntu` で導入した。
   - nvidia-smi・wsl --version の表示が手順書の想定と異なったため、期待される出力を修正した（#7）。
