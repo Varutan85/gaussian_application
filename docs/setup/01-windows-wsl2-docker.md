@@ -17,8 +17,8 @@
 | 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [x] |
 | 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [x] |
 | 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [x] |
-| 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [ ] |
-| 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [ ] |
+| 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [x] |
+| 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [x] |
 | 10 | Docker のデータ置き場と空き容量を確認 | §9（C: が狭ければ移動） | [ ] |
 | 11 | git の名前・メールを設定 | `git config --global user.name` が空でない | [ ] |
 | 12 | 結果を報告 | §11 のテンプレートを埋めて次のセッションに貼る | [ ] |
@@ -138,6 +138,7 @@ docker run --rm -it --gpus=all nvcr.io/nvidia/k8s/cuda-sample:nbody nbody -gpu -
 ```
 
 期待：最後に `= xxxx.xxx single-precision GFLOP/s at 20 flops per interaction` のような行が出る。数値を控える（§11）。
+- 途中に `MapSMtoCores for SM 8.9 is undefined` や `"Ampere"` と表示されるのは、サンプルが古く RTX 40 系（Ada、SM 8.9）を知らないだけで、問題ない（RTX 4060 Ti で約 11,000 GFLOP/s）。
 
 ## 9. Docker のデータ置き場と空き容量
 
@@ -212,8 +213,8 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - Ubuntu のバージョン（lsb_release -d）：Ubuntu 26.04.1 LTS（`wsl -l -v` → `Ubuntu  Running  2`、既定のディストリビューション）
 - free -h：Mem total = 9.7Gi、Swap total = 8.0Gi（`.wslconfig`：memory=10GB、swap=8GB）
 - docker version：Client = 29.9.3、Server = Docker Desktop 4.100.1（Engine 29.9.3、containerd v2.4.2）。`docker run --rm hello-world` OK
-- コンテナ内 nvidia-smi：（未実施）
-- nbody：（未実施）
+- コンテナ内 nvidia-smi：OK（`nvidia/cuda:12.6.3-base-ubuntu24.04`。NVIDIA-SMI 610.57.01／KMD 610.88／CUDA UMD 13.3、RTX 4060 Ti、使用量 1751MiB / 8188MiB）
+- nbody：11474.835 GFLOP/s（34816 bodies、10 iterations 21.127 ms）
 - Docker Disk image location：（未実施）
 - git config user.name 設定：（未確認）
 - 詰まった点・メモ：
