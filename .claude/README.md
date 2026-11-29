@@ -39,7 +39,7 @@ flowchart LR
 | `persona-prompt-review` | 自分の定義と CLAUDE.md・PROJECT.md の照合 | 全員（レビュー担当を除く） |
 | `proposal-triage` | 提案の精査と人間への報告 | PM |
 | `task-breakdown` | tasks.md の分解・DoD の書き方 | 設計 |
-| `git-commit-pr` | コミット分割・メッセージ・PR 本文 | 実装系・設計・環境 |
+| `git-commit-pr` | コミット分割・日本語のメッセージ・PR／Issue のタイトルと本文 | 実装系・設計・環境 |
 | `tech-spike` | 技術スパイクの計画・実施・報告 | 環境 |
 | `perf-measurement` | P50/P95/P99・ジッターの計測と報告 | 環境・B・QA・性能レビュー |
 | `abnormal-case-testing` | 異常系の観点表と対応表 | QA |
