@@ -6,7 +6,7 @@
 - 実行環境：Windows 11 Home 25H2／i7-14700F／RAM 16GB／RTX 4060 Ti 8GB（待機時 約1.6GB 使用）／NVIDIA ドライバ 610.88（CUDA 13.3）／WSL 3.0.5.0＋Ubuntu 26.04.1／Docker Desktop 4.100.1（`docs/setup/01-windows-wsl2-docker.md` §12）
 - 対象：TripoSplat 公式推論コード [VAST-AI-Research/TripoSplat](https://github.com/VAST-AI-Research/TripoSplat) commit `d8db9e018b413dd9c4a9fe22463781bf98e8e68d`（2026-08-13）、重み Hugging Face `VAST-AI/TripoSplat`（リビジョンは取得時に `_revision.json` へ記録）
 
-> 状態：**計測待ち**。§「実行手順」を人間が PC で実行し、結果を §「計測結果」に記入する。
+> 状態：**計測完了（2026-11-29）**。生データは `docs/spike/raw/20261129-triposplat/`。重みのリビジョン：`56a96e603204ec410c4da60c13ea4fa09a2169a9`。
 
 ## 問い
 
@@ -33,7 +33,20 @@
 
 ## 結論
 
-（計測後に記入：採用可／条件付き可（条件：…）／不可（理由：…））
+**採用可**（公式どおり全モデル常駐、`num_gaussians=262144`、`steps=20`、`guidance=3`）。T-002（TRELLIS）は不要。
+
+| 判定基準 | 基準 | 実測（262144、offload なし） | 判定 |
+|---|---|---|---|
+| OOM | 0 件 | 0 件（36 回＋ウォームアップ、全条件で 0） | ✅ |
+| VRAM（nvidia-smi、待機分込み） | ≤ 7,500MiB | 最大 7,265MiB（全条件の最大 7,277MiB。待機分 約1,700MiB を含む） | ✅（余裕は約 220MiB と小さい） |
+| 変換時間 P95（ロード済み） | ≤ 90s | 37.5s | ✅ |
+| ロード時間 | ≤ 180s | キャッシュなしで最大 11.9s | ✅ |
+| スワップアウト | ほぼ 0 | 12 回で計 78 ページ（約 0.3MB） | ✅ |
+
+注意点（採用の条件ではないが、設計で扱う必要がある）：
+
+1. **VRAM の余裕が小さい**：基準の 7,500MiB までは約 220MiB、物理の 8,188MiB までは約 900MiB しかない。変換中に PC でビューア（ブラウザ）を開くなど、待機時の使用量が増えると OOM になりうる（T-003 で確認）。対策の候補として、`--offload stage` 方式（段階ごとに必要なモデルだけ GPU へ）なら、nvidia-smi のピークが 4,984MiB まで下がる。代わりに時間が +1.5s、RAM（RSS）が +2.1GB になる（下表）。
+2. **同じ seed でも出力が一致しない**：公式のデコーダは Octree のサンプリングで、seed を渡していない `torch.rand` を使っている（`model.py` 1212 行、1399 行）。再現性が必要なら、アダプタ側でデコード前に `torch.manual_seed(seed)` を設定する必要がある（本実装で確認）。
 
 ## 実行前のコード読解で分かったこと（事実）
 
@@ -63,7 +76,18 @@
 | PLY→`.splat` 変換は `engine/formats.py` で自作（§5.1） | 公式に `to_splat_bytes()` がある | `formats.py` は公式実装を参考にするか、アダプタが両形式を書き出す形にするかを設計で判断（座標変換の一致に注意） |
 | `ENGINE_INPUT_SIZE` 1024（§11） | 公式も 1024 固定 | 1024 で確定してよい |
 
-（VRAM・時間・RAM に関する差分は計測後に追記する。）
+計測で分かった差分：
+
+| 設計の想定（節） | 実際 | 設計への影響・推奨 |
+|---|---|---|
+| VRAM ピーク ≤ 7.5GB【暫定】（§10.2 P3、§11） | nvidia-smi で最大 7,277MiB（待機分 約1.7GB 込み）。torch は allocated 4,702MiB／reserved 5,416MiB。ピークは encode 段階 | 基準は満たすが余裕は約 220MiB。待機分が増えると危ない。offload stage を設定で選べるようにしておくと安全（`ENGINE_OFFLOAD=none|stage` 等） |
+| 変換時間 P95 ≤ 90s（§10.2 P1） | P95 37.5s。sampling が約 95% | 基準に十分な余裕。`JOB_TIMEOUT_SEC` は最大値 × 3 程度の目安で 120s、余裕を見ても 180s で足りる（現行の 600s は長すぎる） |
+| 初回ロード ≤ 180s（§10.2 P2） | 8〜13s（キャッシュの有無で大差なし） | アイドルアンロード（600s）後の再ロードの負担は小さい。アンロードを短くしてもよい |
+| 進捗の段階重み（§3.4） | preprocess 0.2%／encode 1.5%／sampling 95%／decode 1.8%／export 1.8%（262144） | sampling の重みを約 95% にする |
+| `MAX_NUM_GAUSSIANS` 262144（§11） | 数を下げても時間・VRAM はほぼ同じ | 上限はビューアの FPS（T-003）と配信サイズで決める。エンジン側の制約にはならない |
+| seed による再現性（§5.1 `supports_seed`） | 同じ seed でも出力が一致しない | アダプタでデコード前に全体の RNG にも seed を設定する。設定しない場合は `supports_seed=False` とする |
+| 空き VRAM の確認 | WSL2 では `torch.cuda.mem_get_info()` が正しくない | 事前チェックや `/health` の表示には NVML（nvidia-smi）の値を使う |
+| RAM（WSL 10GB、§11-2） | 最大 RSS：offload なし 5.5GB（ロード時）、stage 6.6GB。スワップはほぼ 0 | 10GB 割当で足りる。API プロセス分を足しても余裕あり。stage を使う場合は余裕が 2.7GB に下がる |
 
 ## 依存とライセンス
 
@@ -83,53 +107,84 @@
 
 ## 計測結果
 
-（計測後に記入。`docs/spike/raw/20261129-triposplat/` の CSV／JSON から集計する。）
+計測条件（共通）：2026-11-29、ブランチ `docs/11-t001-triposplat-spike`（計測スクリプトは commit `d2daec6`）、TripoSplat コード `d8db9e0`、重み `56a96e6`、ドライバ 610.88、torch 2.9.1+cu128（cuDNN 9.10.2）、Python 3.12.16、コンテナ内の RAM 9,942MB＋スワップ 8,192MB（`.wslconfig`）、入力は公式の例画像 4 枚（`building_stone_house`／`creature_butterfly`／`plant_water_lily`／`vehicle_pirate_ship`、webp）。計測開始時の nvidia-smi の使用量（他プロセス分）：offload なし 1,733MiB、offload stage 1,043MiB。PC で同時に開いていたアプリは未記録。集計は `bench.py`（`design.md` §10.1 と同じ定義：nearest-rank、ジッター＝連続差の絶対値の平均）。n < 100 のため P99 は参考値（＝最大値）。
 
 ### 実行環境（`env_*.json`）
 
-### P2 ロード時間（`load.csv`）
+| 項目 | 値 |
+|---|---|
+| GPU | NVIDIA GeForce RTX 4060 Ti（8,187MiB、compute capability 8.9） |
+| torch／CUDA／cuDNN | 2.9.1+cu128／12.8／9.10.2 |
+| カーネル | 6.18.58.1-microsoft-standard-WSL2 |
+| 主な Python パッケージ | numpy 2.5.4、safetensors 0.8.0、pillow 13.0.0、tqdm 4.70.1、huggingface_hub 2.5.0、psutil 7.2.2（全体は `pip-freeze.txt`） |
+| 重み（合計 3,779MB） | DINOv3 1,681MB、flow model 741MB、VAE デコーダ 576MB、BiRefNet 444MB、FLUX.2 VAE 336MB |
 
-| 条件 | n | P50 | P95 | 最大 | ジッター | RAM ピーク（RSS） | スワップ | 備考 |
+### P2 ロード時間（`load.csv`、コンテナ起動後のモデルロードのみ。Python と torch の import は含まない）
+
+| 条件 | n | P50 | P95 | 最大 | ジッター | RAM ピーク（RSS） | スワップアウト | 備考 |
 |---|---|---|---|---|---|---|---|---|
-| キャッシュあり（warm） | | | | | | | | |
-| キャッシュなし（cold、`wsl --shutdown` 直後） | | | | | | | | |
+| キャッシュあり（warm） | 5 | 9.2s | 12.9s | 12.9s | 1.4s | 5,471MB | 最大 20 ページ | 1・2 回目が遅く（12.2s／12.9s）、3 回目以降は 8.3s 前後 |
+| キャッシュなし（cold、`wsl --shutdown` 直後） | 3 | 11.8s | 11.9s | 11.9s | 1.0s | 5,364MB | 最大 13 ページ | warm との差は小さい |
 
-### P1 変換時間・P3 VRAM・P4 RAM（`summary_bench_*.json`、ロード済み、ウォームアップ1回を除外）
+- 内訳は DINOv3 が最大（4.3〜7.2s）。ロード後の VRAM は allocated 3,363MiB／reserved 3,508MiB。ロード中の nvidia-smi のピークは 5,152MiB。
+- 基準 180s に対して十分小さい（約 15 倍の余裕）。
 
-| num_gaussians | offload | n | OOM | P50 | P95 | 最大 | ジッター | torch ピーク | smi ピーク | RSS ピーク | スワップアウト |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 262144 | none | | | | | | | | | | |
-| 131072 | none | | | | | | | | | | |
-| 65536 | none | | | | | | | | | | |
+### P1 変換時間・P3 VRAM・P4 RAM（`summary_bench_*.json`、ロード済み、ウォームアップ 1 回を除外）
 
-### 段階別時間（262144、P50）
+| num_gaussians | offload | n | OOM | P50 | P95 | 最大 | ジッター | torch ピーク（alloc／reserved） | smi ピーク（最大） | RSS ピーク | MemAvailable 最小 | スワップアウト |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 262144 | none | 12 | 0 | 37.2s | 37.5s | 37.5s | 0.20s | 4,702／5,414MiB | 7,265MiB | 4,470MB | 4,876MB | 78 ページ |
+| 131072 | none | 12 | 0 | 36.5s | 37.0s | 37.0s | 0.18s | 4,702／5,416MiB | 7,273MiB | 4,297MB | 5,047MB | 0 |
+| 65536 | none | 12 | 0 | 36.0s | 36.4s | 36.4s | 0.10s | 4,702／5,416MiB | 7,277MiB | 4,296MB | 5,045MB | 0 |
+| 262144 | stage | 12 | 0 | 38.7s | 39.5s | 39.5s | 0.29s | 3,008／3,760MiB | 4,984MiB | 6,614MB | 2,726MB | 4 ページ |
+| 131072 | stage | 12 | 0 | 38.0s | 38.2s | 38.2s | 0.14s | 3,008／3,760MiB | 4,980MiB | 6,615MB | 2,782MB | 0 |
+| 65536 | stage | 12 | 0 | 37.7s | 38.1s | 38.1s | 0.20s | 3,008／3,760MiB | 4,983MiB | 6,615MB | 2,781MB | 0 |
 
-| preprocess | encode | sampling | decode | export |
-|---|---|---|---|---|
-| | | | | |
+- 揺らぎは小さい（標準偏差 0.13〜0.34s、P99−P50 は最大 0.84s）。
+- **VRAM のピークは encode 段階**（DINOv3＋FLUX.2 VAE で 1024×1024 を処理）：allocated 4,702MiB。sampling は 3,766MiB、decode は 3,603MiB。Gaussian 数による違いはほぼ無い。
+- `num_gaussians` を下げても、時間・VRAM はほとんど減らない（減るのは decode と export だけ）。上限はビューアの描画性能（T-003）と配信サイズで決めればよい。
+- offload stage は VRAM（smi）を約 2.3GB 減らす代わりに、変換が約 1.5s 遅く、RSS が約 2.1GB 増える（MemAvailable が 2.7GB まで下がる）。
+
+### 段階別時間（P50／P95）
+
+| num_gaussians | offload | preprocess | encode | sampling（20 steps） | decode | export（PLY＋splat をメモリ上で生成） |
+|---|---|---|---|---|---|---|
+| 262144 | none | 0.06／0.06s | 0.55／0.55s | 35.2／35.6s | 0.68／0.70s | 0.65／0.74s |
+| 131072 | none | 0.06／0.06s | 0.55／0.55s | 35.1／35.7s | 0.35／0.38s | 0.31／0.37s |
+| 65536 | none | 0.06／0.06s | 0.54／0.55s | 35.0／35.4s | 0.22／0.25s | 0.16／0.18s |
+
+- **sampling が全体の約 95%**（1 ステップ約 1.75s）。進捗表示の段階重みは sampling に寄せる必要がある。
+- `steps` を減らせば時間はほぼ比例して減る（公式の推奨は 10〜20）。
 
 ### P8 出力サイズ
 
 | num_gaussians | PLY | `.splat` | 出力 Gaussian 数 |
 |---|---|---|---|
-| 262144 | | | |
-| 131072 | | | |
-| 65536 | | | |
+| 262144 | 17.0MiB（17,826,208 バイト） | 8.0MiB（8,388,608 バイト） | 262,144 |
+| 131072 | 8.5MiB | 4.0MiB | 131,072 |
+| 65536 | 4.3MiB | 2.0MiB | 65,536 |
+
+- 配信 30MB 以下の基準は、`.splat`・PLY とも全水準で満たす。
 
 ### Q7 インターフェース確認
 
 | 確認項目 | 結果 |
 |---|---|
-| 進捗コールバックの回数（= steps） | |
-| 同じ画像・同じ seed で PLY が一致するか（決定性） | |
-| `release_transient` 相当（gc＋`empty_cache`）後の `memory_allocated` が重みの分に戻るか | |
-| OOM 時の例外の型 | |
+| 段階を分けて呼べるか | 呼べる（`preprocess_image`／`encode_image`／`sample_latent`／`decoder.decode`／`to_ply_bytes`・`to_splat_bytes`）。分けて呼んでも時間は公式の `run()` と同じ処理 |
+| 進捗コールバックの回数 | 全回 20 回（= steps）。ステップ単位の進捗を出せる |
+| 同じ画像・同じ seed で PLY が一致するか | **一致しない**（全画像・全水準）。デコーダが seed を渡していない `torch.rand` を使うため（`model.py` 1212・1399 行）。アダプタでデコード前に `torch.manual_seed(seed)` を設定すれば揃う見込み（未検証） |
+| `release_transient` 相当（gc＋`empty_cache`）後の VRAM | offload なし：allocated が 3,372MiB（ロード直後 3,363MiB とほぼ同じ）に戻る。中間テンソルは残らない。offload stage：9MiB |
+| OOM 時の例外の型 | 未確認（OOM が起きなかった）。設計どおり `torch.cuda.OutOfMemoryError` と `RuntimeError` の両方を変換しておく |
+| `torch.cuda.mem_get_info()` の空き容量 | WSL2 では、他プロセスの使用量に関係なく常に 7,063MiB を返した（nvidia-smi では 1,043〜1,733MiB 使用中）。**空き容量の事前チェックには使えない**。nvidia-smi（NVML）の値を使う |
 
 ## 試行の記録（失敗を含む）
 
 | 日時 | 試したこと | 結果 | 原因と対処 |
 |---|---|---|---|
 | 2026-11-29 | 公式コードを読み、段階別に計測するスクリプトを作成（`docker/backend/spike/triposplat/`） | — | — |
+| 2026-11-29 | WSL の Ubuntu から `git fetch` | `Authentication failed` | Ubuntu に GitHub の認証情報が無い。git 操作は Windows の PowerShell で実施して回避。恒久対策（Git Credential Manager の共有）は手順書に追記予定 |
+| 2026-11-29 | イメージのビルド、重みの取得（4 分 37 秒、未認証の HF の警告のみ） | 成功 | — |
+| 2026-11-29 | `load` warm 5 回／cold 3 回、`bench`（offload なし・stage） | すべて成功。OOM・エラー 0 件 | — |
 
 ## 再現手順（人間が PC で実行する）
 
@@ -243,3 +298,7 @@ docker image rm gs-spike-triposplat
 
 - 変換中に PC でビューアを開いたときの VRAM 競合（`design.md` §10.2 P3 の追加ケース）：ビューアが必要なため T-003 で実施する。
 - 本実装のワーカー（別プロセス）構成での VRAM・RAM（スパイクは 1 プロセスで計測）。
+- OOM 発生時の例外の型と、OOM 後に同じプロセスで続行できるか（今回 OOM が起きなかったため）。
+- seed を全体の RNG にも設定したときに出力が一致するか（本実装 T-106／T-108 で確認）。
+- 自分で撮った写真（実際の利用に近い入力）での画質と時間。今回は公式の例画像 4 枚のみ。
+- `steps` を 20 より減らした場合の画質と時間のトレードオフ。
