@@ -100,7 +100,8 @@ RAM 16GB のうち 10GB を WSL（＝Docker）に割り当て、スワップを 
 4. 設定（歯車）を確認：
    - General：**Use the WSL 2 based engine** が ON
    - Resources > WSL integration：**Ubuntu** を ON（Ubuntu の中から `docker` コマンドを使うため）
-   - 「Start Docker Desktop when you sign in」は好みで（デモ用途なら ON が楽）
+   - 「Start Docker Desktop when you sign in」は **OFF を推奨**。Docker Desktop が常駐していると WSL も止まらず、`.wslconfig` の上限（10GB）までメモリを使い続けることがあり、普段の PC 利用が重くなるため。開発・デモのときだけ起動する。
+     - 補足：Docker Desktop を終了すれば、WSL はしばらくして自動で止まり、メモリは Windows に戻る。すぐ戻したいときは PowerShell で `wsl --shutdown`。
 5. 確認（PowerShell と Ubuntu の両方で）：
    ```bash
    docker version
