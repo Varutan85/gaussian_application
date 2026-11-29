@@ -94,11 +94,12 @@ RAM 16GB のうち 10GB を WSL（＝Docker）に割り当て、スワップを 
 ## 5. Docker Desktop のインストール
 
 1. https://www.docker.com/products/docker-desktop/ から Windows（AMD64）版をダウンロードしてインストール。
-   - インストーラーの「**Use WSL 2 instead of Hyper-V**」にチェック。
+   - インストーラーに「**Use WSL 2 instead of Hyper-V**」が表示されたらチェックする。
+   - 表示されなくても問題ない：Windows 11／10 **Home** には Hyper-V がないため、この選択肢は出ず、自動で WSL 2 が使われる（2026-11-29、Windows 11 Home 25H2 で確認）。手順 4 の設定で WSL 2 になっていることを確認すればよい。
 2. インストール後、Windows からサインアウト／再起動を求められたら従う。
 3. Docker Desktop を起動 → 利用規約に同意（サインインは任意）。
 4. 設定（歯車）を確認：
-   - General：**Use the WSL 2 based engine** が ON
+   - General：**Use the WSL 2 based engine** が ON（Home では項目がない、または ON のまま変更できない表示になっている場合がある。どちらでもよい）
    - Resources > WSL integration：**Ubuntu** を ON（Ubuntu の中から `docker` コマンドを使うため）
    - 「Start Docker Desktop when you sign in」は **OFF を推奨**。Docker Desktop が常駐していると WSL も止まらず、`.wslconfig` の上限（10GB）までメモリを使い続けることがあり、普段の PC 利用が重くなるため。開発・デモのときだけ起動する。
      - 補足：Docker Desktop を終了すれば、WSL はしばらくして自動で止まり、メモリは Windows に戻る。すぐ戻したいときは PowerShell で `wsl --shutdown`。
