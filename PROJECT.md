@@ -1,7 +1,7 @@
 # PROJECT.md — プロジェクト固有の定義
 
 > プロジェクト：**Gaussian Application**（画像1枚 → 3D Gaussian Splatting 生成・閲覧アプリ）
-> 最終更新：2026-11-15（CLAUDE.md から固有の内容を切り出して作成）
+> 最終更新：2026-11-29（§4 リポジトリ公開とルールセット、§7 スパイク用コードの置き場所、§9・§10 を更新）
 > 位置づけ：汎用の憲法 `CLAUDE.md` の枠組みの中で、このプロジェクトの具体的な値・範囲・決定を定める。`CLAUDE.md` から `@PROJECT.md` で読み込まれる。
 > 変更は人間の承認を得た場合のみ行う（`CLAUDE.md` §8）。
 
@@ -81,8 +81,8 @@ flowchart LR
 | 変換エンジン（v1） | **TripoSplat**（MIT、画像1枚→3D Gaussians） | 技術スパイクで動作検証。不可なら **TRELLIS（v1, MIT）軽量版** に切替 |
 | 実行環境 | **WSL2 + Docker（Docker Desktop）+ NVIDIA Container Toolkit** | GPUをコンテナから使用 |
 | メタデータ保存 | SQLite を推奨（設計で確定） | |
-| CI | GitHub Actions | GPUテストはローカルのみ |
-| ソース管理 | GitHub（**Private** リポジトリ） | 無料プランのため**ブランチ保護は使えない**（2026-11-15 確認）。`main` の保護（直接 push しない、PR からマージコミットでのみマージ）は運用ルールで守る |
+| CI | GitHub Actions | GPUテストはローカルのみ。マージ判断に使うチェックは `ci-ok`（`.github/workflows/ci.yml`。全ジョブの結果をまとめる） |
+| ソース管理 | GitHub（**Public** リポジトリ。2026-11-29 に Private から変更） | 無料プランでルールセットを使うため公開した。`main` はルールセットで保護（削除禁止、force push 禁止、PR 必須〔必須承認数 0・会話の解決必須・マージコミットのみ〕、`ci-ok` 必須。`docs/setup/03-github.md` §3B）。マージ前チェックリストは `docs/setup/03-github.md` §4。**公開リポジトリのため、秘密情報・個人の写真などの個人データをコミットしない**（Push protection は一部しか止めない） |
 
 ### 4.1 開発マシン（ターゲット環境）
 - Windows（x64）、Intel Core i7-14700F（内蔵GPUなし）、RAM 16GB、NVIDIA GeForce RTX 4060 Ti（VRAM 8GB、待機時使用量 約1.5GB）、ストレージ 2.79TB。
@@ -148,7 +148,7 @@ flowchart LR
 |---|---|---|
 | **マネージャーAI（PM）** | **人間の承認を得た変更に限り、ソースコード以外のすべてのファイル**（`CLAUDE.md`、`PROJECT.md`、`design.md`、`tasks.md`、`docs/`、`.claude/`、`review_report.md`、`README.md` 等）。承認なしで編集できるのは `docs/proposals/`（提案の追加・判定の追記）と `tasks.md` の「状態」「Issue」列（担当分）のみ。ソースコード（`backend/`・`frontend/`・`e2e/`、`docker/`、`.github/`）は編集しない | 提案の精査と人間への報告、ペルソナ定義・スキルの管理、レビュー結果の統合、工程の切り替え |
 | 設計エンジニアAI | `design.md`、`tasks.md`、`docs/`（`docs/setup/`・`docs/spike/`・`docs/perf/` を除く） | 設計・タスク分解、設計視点とPM視点での自己推敲 |
-| 環境構築AI | ルート設定ファイル、`docker/`、`.github/`、各種設定（`backend/pyproject.toml`、`frontend/package.json` 等。依存の追加は各担当がPRで依頼）、`docs/setup/`、`docs/spike/` | Docker／CI基盤、技術スパイク、手動セットアップ手順書 |
+| 環境構築AI | ルート設定ファイル、`docker/`、`.github/`、各種設定（`backend/pyproject.toml`、`frontend/package.json` 等。依存の追加は各担当がPRで依頼）、`docs/setup/`、`docs/spike/`。技術スパイク用のコードは `docker/backend/spike/<対象>/`（本実装からは参照しない）、計測の生データは `docs/spike/raw/` に置く | Docker／CI基盤、技術スパイク、手動セットアップ手順書 |
 | **シニアエンジニアA（UI/API）** | `frontend/`、`backend/app/api/`（ルーティング・スキーマ・依存注入）、`backend/app/main.py`（app factory・ルーター登録・lifespan） | 画面・ビューア・API層 |
 | **シニアエンジニアB（ロジック）** | `backend/app/`のうち `engine/`、`jobs/`、`storage/`、`core/` | エンジンアダプタ、ジョブキュー、ストレージ管理 |
 | **QAエンジニア** | テストファイルのみ（`backend/tests/`、`frontend/tests/`、`e2e/`。性能計測スクリプト `backend/tests/perf/`・`e2e/perf/` を含む）、`docs/perf/` | 結合・異常系・E2Eテスト、テスト実行と報告 |
@@ -183,11 +183,11 @@ flowchart LR
 
 | # | 工程（`CLAUDE.md` §3） | 状態 |
 |---|---|---|
-| 0 | 初期構築（`.claude/bootstrap/README.md`） | ⏳ 一部未了（A-4 ネットワーク許可、B-1 マージ方式の設定〔Squash／Rebase がまだ許可されている〕、B-4 同期するファイルの選択） |
+| 0 | 初期構築（`.claude/bootstrap/README.md`） | ⏳ 一部未了（A-4 ネットワーク許可、B-4 同期するファイルの選択）。B-1 マージ方式の設定は解消済み（Squash／Rebase 無効・マージコミットのみ。2026-11-29 に API で確認、`docs/setup/03-github.md` §6） |
 | 1 | 要件・ルール・スコープ策定 | ✅ 完了 |
 | 2 | 設計作成・推敲 | ✅ 完了（仮承認。スパイク後 T-010 で再承認） |
 | 3 | 設計の最終チェック | ✅ 仮承認 |
-| 4 | 開発・CI基盤構築 | ⏳ 実施中（T-004 人間による WSL2／Docker 導入 ✅ 2026-11-29。次は T-001 TripoSplat スパイク〔PC〕、並行して T-005〜T-007。T-009 ペルソナ・スキル整備も継続） |
+| 4 | 開発・CI基盤構築 | ⏳ 実施中（2026-11-29 時点：T-004 WSL2／Docker 導入 ✅。T-005 骨組み・T-007 CI は PR #14・#16 でマージ済み〔T-007 は本変更の 7.6 反映で DoD 充足〕。T-001 TripoSplat スパイクは PC での計測待ち〔PR #12〕。次は T-006・T-003。T-009 ペルソナ・スキル整備も継続） |
 | 5〜9 | — | 未着手 |
 
 ---
@@ -213,6 +213,10 @@ flowchart LR
 | 2026-11-15 | 文書の図は必ず Mermaid で書く（`CLAUDE.md` §5.4）。既存のテキスト図（design.md 5点、PROJECT.md・tasks.md・`.claude/README.md` 各1点）を置換 | テキスト図はインデントずれで崩れるため（人間の指示） |
 | 2026-11-15 | 初期構築手順（工程0）を汎用文書 `.claude/bootstrap/` に整備。GitHub を唯一の正本とし、PC とクラウドセッションを使い分ける。Claude のプロジェクトにはリポジトリの手動複製を置かず GitHub 同期のみとする | PC に縛られずに作業を進めるため、また次のプロジェクトで初期構築の調査・説明を繰り返さないため（人間の指示） |
 | 2026-11-23 | 環境を変更する作業は「事前確認 → バックアップ → 実施 → 事後確認」の順で書き・行う。バックアップは最長1か月保存し台帳で管理（`CLAUDE.md` §2.5、スキル `manual-setup-guide`） | インストール済みかを確かめずに導入手順から始めていたため（人間の指摘、Issue #3） |
+| 2026-11-29 | リポジトリを Private から **Public** に変更。`main` はルールセットで保護し、必須チェックは `ci-ok` | 無料プランで CI 失敗時のマージを機械的に止めるため。公開前に全履歴・Issue／PR を精査し、秘密情報・個人情報が無いことを確認済み（提案：`docs/proposals/20261129-env-t007-git-flow-and-branch-protection.md` 案 C、人間の選択） |
+| 2026-11-29 | `CLAUDE.md` §7.6（Issue と PR のフロー）を追加。必須承認数は 0 とし、人間の承認は人間がマージすることで代える。検証目的でも AI はマージ操作を試みない | AI が人間のアカウントで PR を作るため自己承認できない。T-007 で AI が確認のためにマージを試みたことを受けて明文化（同提案、人間承認済み） |
+| 2026-11-29 | 開発中のコードの置き場所（`D:\` か WSL の Ubuntu 内か）は、T-006 で両案の反映時間・所要時間を実測してから決める | bind mount の I/O と変更通知の問題を実測で判断するため（提案：`docs/proposals/20261129-env-dev-source-location.md`、人間承認済み） |
+| 2026-11-29 | 環境構築AIの定義に「実行場所の分担（結果はファイルで受け渡し、コミット・push は AI 側に一本化）」「終了時の push」を追記。スパイク用コードと生データの置き場所を §7 に明記 | クラウドセッションから PC の GPU・Docker を使えないため。タスクごとの判断のぶれを防ぐため（提案：`docs/proposals/20261129-env-prompt-review.md` E-1〜E-3、人間承認済み） |
 
 ---
 

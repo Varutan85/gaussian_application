@@ -45,7 +45,7 @@ flowchart LR
 | `abnormal-case-testing` | 異常系の観点表と対応表 | QA |
 | `code-review-report` | 読み取り専用レビューの出力形式 | レビュー3本 |
 | `license-ledger` | 依存ライセンスの確認と台帳 | 環境・A・B・セキュリティレビュー |
-| `manual-setup-guide` | 人間向け手動手順書の書き方 | 環境 |
+| `manual-setup-guide` | 環境を変更する作業の手順書（事前確認→バックアップ→実施→事後確認、`CLAUDE.md` §2.5） | 環境 |
 
 ## 起動のしかた（人間向け）
 
