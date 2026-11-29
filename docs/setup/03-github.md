@@ -215,7 +215,8 @@ CI が赤のとき：PR の「Checks」タブ > 失敗したジョブ > 赤い�
 |---|---|---|
 | 2026-11-29 | API でリポジトリ設定を確認（AI） | Private。Squash 無効・Rebase 無効・マージコミット有効・マージ後のブランチ自動削除 有効。ブランチ保護・ルールセットは 403（無料プランの Private のため使えない） |
 | | 手順 1・2 の事後確認（人間） | （未記入） |
-| | ダミー PR（§5） | （PR #16 の本文と、本表に AI が記入する） |
+| 2026-11-29 | 本 PR #16 の CI（AI） | run 46263068673：backend（ruff check／ruff format／mypy／pytest）・frontend（lint／typecheck／Vitest／build）・`ci-ok` がすべて success |
+| 2026-11-29 | ダミー PR #17（§5、AI） | 修正前 run 46262869736：backend は ruff、frontend は Typecheck で停止し、後続のチェックが未実行 → 「インストールに成功していれば全チェックを走らせる」に `ci.yml` を修正。修正後 run 46263071957：backend の4チェック、frontend の Typecheck／Vitest／Build、`ci-ok` が failure（frontend の lint はダミーの誤りを検出対象にしていないため success）。PR の `mergeable` は `true`（`mergeable_state: unstable`）のままで、GitHub はマージを止めないことを確認（§3A）。PR は閉じた（マージしていない） |
 
 ---
 
