@@ -1,0 +1,373 @@
+{
+  "load": {
+    "load_dinov3_ms": 8366,
+    "load_vae_encoder_ms": 219,
+    "load_rmbg_ms": 965,
+    "load_flow_model_ms": 1882,
+    "load_decoder_ms": 1513,
+    "load_total_ms": 12945,
+    "vram_allocated_after_load_mb": 3363,
+    "vram_reserved_after_load_mb": 3508,
+    "smi_peak_during_load_mb": 4994,
+    "load_rss_peak_mb": 4688,
+    "load_mem_available_min_mb": 5065,
+    "load_swap_used_max_mb": 0,
+    "load_swap_in_pages": 0,
+    "load_swap_out_pages": 2,
+    "params_mb": {
+      "dinov3": 1603,
+      "vae_encoder": 65,
+      "rmbg": 419,
+      "flow_model": 706,
+      "decoder": 549
+    },
+    "label": ""
+  },
+  "by_num_gaussians": {
+    "262144": {
+      "runs": 12,
+      "ok": 12,
+      "oom": 0,
+      "error": 0,
+      "total_ms": {
+        "n": 12,
+        "mean": 37135.1,
+        "p50": 37168,
+        "p95": 37518,
+        "p99": 37518,
+        "p99_note": "n<100 のため参考値",
+        "max": 37518,
+        "std": 313.2,
+        "jitter": 200.1,
+        "p99_minus_p50": 350
+      },
+      "stage_ms": {
+        "preprocess": {
+          "n": 12,
+          "mean": 55.0,
+          "p50": 56,
+          "p95": 57,
+          "p99": 57,
+          "p99_note": "n<100 のため参考値",
+          "max": 57,
+          "std": 2.3,
+          "jitter": 2.5,
+          "p99_minus_p50": 1
+        },
+        "encode": {
+          "n": 12,
+          "mean": 545.9,
+          "p50": 545,
+          "p95": 554,
+          "p99": 554,
+          "p99_note": "n<100 のため参考値",
+          "max": 554,
+          "std": 3.7,
+          "jitter": 3.8,
+          "p99_minus_p50": 9
+        },
+        "sampling": {
+          "n": 12,
+          "mean": 35164.2,
+          "p50": 35179,
+          "p95": 35561,
+          "p99": 35561,
+          "p99_note": "n<100 のため参考値",
+          "max": 35561,
+          "std": 263.5,
+          "jitter": 150.3,
+          "p99_minus_p50": 382
+        },
+        "decode": {
+          "n": 12,
+          "mean": 671.8,
+          "p50": 678,
+          "p95": 701,
+          "p99": 701,
+          "p99_note": "n<100 のため参考値",
+          "max": 701,
+          "std": 28.5,
+          "jitter": 37.7,
+          "p99_minus_p50": 23
+        },
+        "export": {
+          "n": 12,
+          "mean": 661.2,
+          "p50": 653,
+          "p95": 740,
+          "p99": 740,
+          "p99_note": "n<100 のため参考値",
+          "max": 740,
+          "std": 34.5,
+          "jitter": 26.4,
+          "p99_minus_p50": 87
+        }
+      },
+      "torch_peak_alloc_mb_max": 4702,
+      "torch_peak_reserved_mb_max": 5414,
+      "smi_peak_mb": {
+        "n": 12,
+        "mean": 7135.5,
+        "p50": 7117.0,
+        "p95": 7265.0,
+        "p99": 7265.0,
+        "p99_note": "n<100 のため参考値",
+        "max": 7265.0,
+        "std": 43.9,
+        "jitter": 31.4,
+        "p99_minus_p50": 148.0
+      },
+      "rss_peak_mb_max": 4470,
+      "mem_available_min_mb": 4876,
+      "swap_out_pages_total": 78,
+      "ply_bytes_max": 17826208,
+      "splat_bytes_max": 8388608,
+      "out_gaussians": [
+        262144
+      ],
+      "progress_calls": [
+        20
+      ],
+      "deterministic_per_image": {
+        "building_stone_house.webp": false,
+        "creature_butterfly.webp": false,
+        "plant_water_lily.webp": false,
+        "vehicle_pirate_ship.webp": false
+      },
+      "vram_allocated_after_release_mb": [
+        3372
+      ],
+      "error_types": []
+    },
+    "131072": {
+      "runs": 12,
+      "ok": 12,
+      "oom": 0,
+      "error": 0,
+      "total_ms": {
+        "n": 12,
+        "mean": 36487.0,
+        "p50": 36457,
+        "p95": 36963,
+        "p99": 36963,
+        "p99_note": "n<100 のため参考値",
+        "max": 36963,
+        "std": 340.5,
+        "jitter": 181.5,
+        "p99_minus_p50": 506
+      },
+      "stage_ms": {
+        "preprocess": {
+          "n": 12,
+          "mean": 55.2,
+          "p50": 55,
+          "p95": 63,
+          "p99": 63,
+          "p99_note": "n<100 のため参考値",
+          "max": 63,
+          "std": 4.8,
+          "jitter": 6.8,
+          "p99_minus_p50": 8
+        },
+        "encode": {
+          "n": 12,
+          "mean": 546.2,
+          "p50": 546,
+          "p95": 554,
+          "p99": 554,
+          "p99_note": "n<100 のため参考値",
+          "max": 554,
+          "std": 4.0,
+          "jitter": 4.7,
+          "p99_minus_p50": 8
+        },
+        "sampling": {
+          "n": 12,
+          "mean": 35181.0,
+          "p50": 35107,
+          "p95": 35697,
+          "p99": 35697,
+          "p99_note": "n<100 のため参考値",
+          "max": 35697,
+          "std": 321.1,
+          "jitter": 194.1,
+          "p99_minus_p50": 590
+        },
+        "decode": {
+          "n": 12,
+          "mean": 356.9,
+          "p50": 349,
+          "p95": 381,
+          "p99": 381,
+          "p99_note": "n<100 のため参考値",
+          "max": 381,
+          "std": 15.6,
+          "jitter": 16.6,
+          "p99_minus_p50": 32
+        },
+        "export": {
+          "n": 12,
+          "mean": 318.2,
+          "p50": 309,
+          "p95": 371,
+          "p99": 371,
+          "p99_note": "n<100 のため参考値",
+          "max": 371,
+          "std": 21.5,
+          "jitter": 20.0,
+          "p99_minus_p50": 62
+        }
+      },
+      "torch_peak_alloc_mb_max": 4702,
+      "torch_peak_reserved_mb_max": 5416,
+      "smi_peak_mb": {
+        "n": 12,
+        "mean": 7145.5,
+        "p50": 7117.0,
+        "p95": 7273.0,
+        "p99": 7273.0,
+        "p99_note": "n<100 のため参考値",
+        "max": 7273.0,
+        "std": 56.9,
+        "jitter": 33.0,
+        "p99_minus_p50": 156.0
+      },
+      "rss_peak_mb_max": 4297,
+      "mem_available_min_mb": 5047,
+      "swap_out_pages_total": 0,
+      "ply_bytes_max": 8913312,
+      "splat_bytes_max": 4194304,
+      "out_gaussians": [
+        131072
+      ],
+      "progress_calls": [
+        20
+      ],
+      "deterministic_per_image": {
+        "building_stone_house.webp": false,
+        "creature_butterfly.webp": false,
+        "plant_water_lily.webp": false,
+        "vehicle_pirate_ship.webp": false
+      },
+      "vram_allocated_after_release_mb": [
+        3372
+      ],
+      "error_types": []
+    },
+    "65536": {
+      "runs": 12,
+      "ok": 12,
+      "oom": 0,
+      "error": 0,
+      "total_ms": {
+        "n": 12,
+        "mean": 36079.1,
+        "p50": 36022,
+        "p95": 36381,
+        "p99": 36381,
+        "p99_note": "n<100 のため参考値",
+        "max": 36381,
+        "std": 221.5,
+        "jitter": 104.9,
+        "p99_minus_p50": 359
+      },
+      "stage_ms": {
+        "preprocess": {
+          "n": 12,
+          "mean": 54.6,
+          "p50": 55,
+          "p95": 59,
+          "p99": 59,
+          "p99_note": "n<100 のため参考値",
+          "max": 59,
+          "std": 3.3,
+          "jitter": 4.4,
+          "p99_minus_p50": 4
+        },
+        "encode": {
+          "n": 12,
+          "mean": 544.6,
+          "p50": 544,
+          "p95": 550,
+          "p99": 550,
+          "p99_note": "n<100 のため参考値",
+          "max": 550,
+          "std": 2.9,
+          "jitter": 2.9,
+          "p99_minus_p50": 6
+        },
+        "sampling": {
+          "n": 12,
+          "mean": 35066.7,
+          "p50": 35029,
+          "p95": 35380,
+          "p99": 35380,
+          "p99_note": "n<100 のため参考値",
+          "max": 35380,
+          "std": 207.1,
+          "jitter": 103.1,
+          "p99_minus_p50": 351
+        },
+        "decode": {
+          "n": 12,
+          "mean": 230.2,
+          "p50": 224,
+          "p95": 252,
+          "p99": 252,
+          "p99_note": "n<100 のため参考値",
+          "max": 252,
+          "std": 11.8,
+          "jitter": 11.0,
+          "p99_minus_p50": 28
+        },
+        "export": {
+          "n": 12,
+          "mean": 156.8,
+          "p50": 156,
+          "p95": 177,
+          "p99": 177,
+          "p99_note": "n<100 のため参考値",
+          "max": 177,
+          "std": 9.2,
+          "jitter": 10.5,
+          "p99_minus_p50": 21
+        }
+      },
+      "torch_peak_alloc_mb_max": 4702,
+      "torch_peak_reserved_mb_max": 5416,
+      "smi_peak_mb": {
+        "n": 12,
+        "mean": 7140.6,
+        "p50": 7119.0,
+        "p95": 7277.0,
+        "p99": 7277.0,
+        "p99_note": "n<100 のため参考値",
+        "max": 7277.0,
+        "std": 48.5,
+        "jitter": 38.4,
+        "p99_minus_p50": 158.0
+      },
+      "rss_peak_mb_max": 4296,
+      "mem_available_min_mb": 5045,
+      "swap_out_pages_total": 0,
+      "ply_bytes_max": 4456863,
+      "splat_bytes_max": 2097152,
+      "out_gaussians": [
+        65536
+      ],
+      "progress_calls": [
+        20
+      ],
+      "deterministic_per_image": {
+        "building_stone_house.webp": false,
+        "creature_butterfly.webp": false,
+        "plant_water_lily.webp": false,
+        "vehicle_pirate_ship.webp": false
+      },
+      "vram_allocated_after_release_mb": [
+        3372
+      ],
+      "error_types": []
+    }
+  }
+}
