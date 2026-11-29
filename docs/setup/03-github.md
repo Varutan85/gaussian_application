@@ -256,7 +256,10 @@ CI が赤のとき：PR の「Checks」タブ > 失敗したジョブ > 赤い�
 | 2026-11-29 | リポジトリを公開に変更（人間） | API で `visibility: public` を確認。ルールセットは0件（403 ではなく空の一覧が返る＝使える状態） |
 | 2026-11-29 | 公開範囲の精査（AI） | 全ブランチ・全履歴（66コミット、ファイルの全版 114 件）、Issue・PR の本文とコメント（18件）、コミットメッセージを検査。**トークン・鍵・パスワード・個人のメールアドレス・LAN の IP・PC のユーザー名を含むパス・画像や生成物は無し**。メールは GitHub の noreply と Anthropic の共通アドレスのみ。公開される情報として、開発 PC の構成（CPU・GPU・メモリ・OS のバージョン）と作業フォルダのパス（`PROJECT.md` §4）がある。T-001 のブランチに Python のキャッシュ（`docker/backend/spike/triposplat/__pycache__/bench.cpython-313.pyc`）が入っている（中身はクラウド作業環境のパスのみで個人情報ではない。T-001 の PR で削除を推奨） |
 | 2026-11-29 | Secret Protection・Push protection（AI が API で確認） | どちらも disabled → 手順 2b で有効化を依頼 |
-| | 手順 1・2・2b・3B の事後確認（人間） | （未記入） |
+| 2026-11-29 | 手順 2（人間）＋ Action の SHA 固定 | 人間が「GitHub 製の Action のみ」「SHA 固定必須」「外部の fork からの PR は承認制」「トークンは読み取り」を設定。`ci.yml` を SHA 固定に直し、CI が success（PR #16） |
+| 2026-11-29 | 手順 2b（AI が API で確認） | `secret_scanning: enabled`、`secret_scanning_push_protection: enabled` |
+| 2026-11-29 | 手順 3B（AI が API で確認） | ルールセット `rule1`：enforcement `active`、対象 `~DEFAULT_BRANCH`、bypass なし。ルール：deletion、non_fast_forward、pull_request（承認 0、会話の解決必須、merge のみ）、required_status_checks（`ci-ok`、GitHub Actions） |
+| 2026-11-29 | ダミー PR #18（ルールセット設定後、AI） | backend の pytest と `ci-ok` が failure。PR は `mergeable_state: blocked`（CI が緑の PR #16 は `clean`）。API でのマージ試行は HTTP 405 `Required status check "ci-ok" is failing` で拒否。**CI が失敗している PR はマージできないことを確認**（T-007 DoD）。PR は閉じた |
 | 2026-11-29 | 本 PR #16 の CI（AI） | run 46263068673：backend（ruff check／ruff format／mypy／pytest）・frontend（lint／typecheck／Vitest／build）・`ci-ok` がすべて success |
 | 2026-11-29 | ダミー PR #17（§5、AI） | 修正前 run 46262869736：backend は ruff、frontend は Typecheck で停止し、後続のチェックが未実行 → 「インストールに成功していれば全チェックを走らせる」に `ci.yml` を修正。修正後 run 46263071957：backend の4チェック、frontend の Typecheck／Vitest／Build、`ci-ok` が failure（frontend の lint はダミーの誤りを検出対象にしていないため success）。PR の `mergeable` は `true`（`mergeable_state: unstable`）のままで、GitHub はマージを止めないことを確認（§3A）。PR は閉じた（マージしていない） |
 
