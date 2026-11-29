@@ -1,0 +1,11 @@
+load_dinov3_ms,load_vae_encoder_ms,load_rmbg_ms,load_flow_model_ms,load_decoder_ms,load_total_ms,vram_allocated_after_load_mb,vram_reserved_after_load_mb,smi_peak_during_load_mb,load_rss_peak_mb,load_mem_available_min_mb,load_swap_used_max_mb,load_swap_in_pages,load_swap_out_pages,params_mb,label,offload
+4951,251,1144,2663,3223,12233,3363,3508,5069,4552,5095,0,0,0,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",warm,none
+7207,229,1237,2217,2010,12900,3363,3508,5152,5471,5026,0,0,0,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",warm,none
+4699,135,1019,2055,1311,9220,3363,3508,4939,4685,5008,0,0,17,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",warm,none
+4337,135,882,1651,1251,8257,3363,3508,5107,5308,4993,0,0,20,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",warm,none
+4420,131,883,1597,1333,8365,3363,3508,4827,5355,4978,0,0,12,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",warm,none
+5541,286,1246,2582,2216,11870,3363,3508,5124,5044,5053,0,0,13,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",cold,none
+4873,252,1482,1959,2205,10771,3363,3508,5152,5364,5090,0,0,0,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",cold,none
+4920,282,1205,2723,2629,11759,3363,3508,5027,4782,5045,0,0,0,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",cold,none
+8366,219,965,1882,1513,12945,3363,3508,4994,4688,5065,0,0,2,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",,none
+7717,321,1413,2149,5506,17106,0,0,1051,5351,4653,0,0,0,"{""dinov3"": 1603, ""vae_encoder"": 65, ""rmbg"": 419, ""flow_model"": 706, ""decoder"": 549}",,stage
