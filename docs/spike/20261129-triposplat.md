@@ -266,6 +266,11 @@ docker run --rm --gpus all -v gs-models:/models -v gs-spike-results:/results gs-
 ```
 
 - （任意）自分で撮った物体の写真も試したい場合は、写真をリポジトリの**外**のフォルダ（例：`~/t001-inputs/`）に置き、次で入力用ボリュームに入れてから `bench --include-examples` を `-v gs-spike-inputs:/inputs` 付きで実行する。写真はリポジトリにコミットしない。
+- **入力画像の扱い（リポジトリは公開。`PROJECT.md` §4）**：
+  - 入力画像は、自作で個人情報（顔・住所や表札・車のナンバー・書類の文字など）が写っていないもの、または CC0 のものを使う。
+  - リポジトリに画像を置く必要がある場合は、EXIF（位置情報・撮影機器など）を除去してから置く（例：`exiftool -all= <file>`。除去後に `exiftool <file>` で GPS 等の項目が残っていないことを確認する）。
+  - 個人の写真は `docs/spike/raw/` に入れない（`docs/spike/raw/` に置くのは計測の CSV／JSON だけ）。
+  - 計測結果の CSV（`runs_bench_*.csv` の `image` 列）には入力のファイル名がそのまま残る。ファイル名にも個人情報（氏名・地名など）を含めない（例：`own_01.jpg`）。
 
 ```bash
 docker run --rm -v gs-spike-inputs:/inputs -v ~/t001-inputs:/src:ro --entrypoint sh gs-spike-triposplat -c 'cp /src/* /inputs/'
@@ -300,5 +305,5 @@ docker image rm gs-spike-triposplat
 - 本実装のワーカー（別プロセス）構成での VRAM・RAM（スパイクは 1 プロセスで計測）。
 - OOM 発生時の例外の型と、OOM 後に同じプロセスで続行できるか（今回 OOM が起きなかったため）。
 - seed を全体の RNG にも設定したときに出力が一致するか（本実装 T-106／T-108 で確認）。
-- 自分で撮った写真（実際の利用に近い入力）での画質と時間。今回は公式の例画像 4 枚のみ。
+- 自分で撮った写真（実際の利用に近い入力）での画質と時間。今回は公式の例画像 4 枚のみ。Varutan85 が実施するときは、「再現手順」の 5. にある「入力画像の扱い」に従う。
 - `steps` を 20 より減らした場合の画質と時間のトレードオフ。
