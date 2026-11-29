@@ -98,11 +98,15 @@ RAM 16GB のうち 10GB を WSL（＝Docker）に割り当て、スワップを 
    - 表示されなくても問題ない：Windows 11／10 **Home** には Hyper-V がないため、この選択肢は出ず、自動で WSL 2 が使われる（2026-11-29、Windows 11 Home 25H2 で確認）。手順 4 の設定で WSL 2 になっていることを確認すればよい。
 2. インストール後、Windows からサインアウト／再起動を求められたら従う。
 3. Docker Desktop を起動 → 利用規約に同意（サインインは任意）。
-4. 設定（歯車）を確認：
-   - General：**Use the WSL 2 based engine** が ON（Home では項目がない、または ON のまま変更できない表示になっている場合がある。どちらでもよい）
-   - Resources > WSL integration：**Ubuntu** を ON（Ubuntu の中から `docker` コマンドを使うため）
-   - 「Start Docker Desktop when you sign in」は **OFF を推奨**。Docker Desktop が常駐していると WSL も止まらず、`.wslconfig` の上限（10GB）までメモリを使い続けることがあり、普段の PC 利用が重くなるため。開発・デモのときだけ起動する。
-     - 補足：Docker Desktop を終了すれば、WSL はしばらくして自動で止まり、メモリは Windows に戻る。すぐ戻したいときは PowerShell で `wsl --shutdown`。
+4. Docker Desktop の画面で **Settings（設定）** を開いて確認する（左メニューの「Settings」、または右上の歯車）。
+   - 2026年11月時点の新しい設定画面では、項目が1ページにまとまっている。右上の検索欄に語句を入れると探しやすい。旧画面に戻したいときは上部の「Go to classic Settings」。
+   - **Choose Virtual Machine Manager (VMM)** が **WSL 2**（旧画面では General の「Use the WSL 2 based engine」が ON）。Home では選択肢がなく WSL 2 固定の場合もある。
+   - **WSL integration**：「**Enable integration with my default WSL distro**」を **ON**（Ubuntu の中から `docker` コマンドを使うため。既定のディストリビューションが Ubuntu であることは `wsl -l -v` の `*` で確認できる）。Ubuntu の個別スイッチが表示される場合はそれも ON。
+   - **Start Docker Desktop when you sign in to your computer**（検索欄に「sign in」）は **OFF を推奨**。Docker Desktop が常駐していると WSL も止まらず、`.wslconfig` の上限（10GB）までメモリを使い続けることがあり、普段の PC 利用が重くなるため。開発・デモのときだけ起動する。
+     - 補足：Docker Desktop を終了（タスクトレイのクジラを右クリック →「Quit Docker Desktop」）すれば、WSL はしばらくして自動で止まり、メモリは Windows に戻る。すぐ戻したいときは PowerShell で `wsl --shutdown`。
+     - 設定に項目が見つからない場合：タスクマネージャー →「スタートアップ アプリ」→「Docker Desktop」を右クリック →「無効化」。
+   - 「Apply」ボタンが出たら押す（新しい画面では自動保存の場合もある）。
+   - VM resources（メモリ・CPU）は WSL 2 の場合 Docker 側では設定しない（§4 の `.wslconfig` で管理）。
 5. 確認（PowerShell と Ubuntu の両方で）：
    ```bash
    docker version
