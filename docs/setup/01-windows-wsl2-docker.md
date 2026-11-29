@@ -168,6 +168,9 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 |---|---|
 | `wsl --install` で「仮想マシン プラットフォームを有効にしてください」 | §1 の仮想化が無効。BIOS で VT-x を有効化 |
 | `WslRegisterDistribution failed with error: 0x80370102` | 同上（仮想化無効） |
+| Ubuntu で `docker` が `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock` | WSL integration を ON にする前から開いていた Ubuntu を使っている。Ubuntu を `exit` で閉じて開き直す。直らなければ `groups` に `docker` があるか確認し、なければ `sudo usermod -aG docker $USER` の後に開き直す。**`sudo chmod 666 /var/run/docker.sock` は使わない**（誰でも Docker＝実質 root を操作できるようになる） |
+| Ubuntu で `docker` が `dial unix /var/run/docker.sock: connect: no such file or directory` | Docker Desktop と Ubuntu の連携が切れている（`wsl --terminate`／`wsl --shutdown` の後など）。Docker Desktop を終了（タスクトレイのクジラ →「Quit Docker Desktop」）→ 起動し直し、「Engine running」になってから Ubuntu を開き直す |
+| `docker run` で `error getting credentials - err: exec: "docker-credential-desktop.exe": executable file not found in $PATH` | Docker Desktop を入れる前から開いていた PowerShell／ターミナルから `wsl` を起動したため、Docker のフォルダが PATH に入っていない。**PowerShell のウィンドウを閉じて開き直して**から `wsl` で入り直す |
 | Docker Desktop が「WSL 2 installation is incomplete」 | PowerShell（管理者）で `wsl --update` → PC 再起動 |
 | `docker: Error response from daemon: could not select device driver "" with capabilities: [[gpu]]` | Windows の NVIDIA ドライバが古い／Docker Desktop が WSL2 エンジンでない。§2 と §5-4 を確認し、`wsl --shutdown` 後に Docker Desktop を再起動 |
 | コンテナ内 `nvidia-smi` で `Failed to initialize NVML` | Ubuntu 内に Linux ドライバを入れてしまった可能性。`dpkg -l | grep nvidia` の結果を相談時に貼る |
