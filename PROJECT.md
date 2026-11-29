@@ -218,6 +218,7 @@ flowchart LR
 | 2026-11-29 | 開発中のコードの置き場所（`D:\` か WSL の Ubuntu 内か）は、T-006 で両案の反映時間・所要時間を実測してから決める | bind mount の I/O と変更通知の問題を実測で判断するため（提案：`docs/proposals/20261129-env-dev-source-location.md`、Varutan85 承認済み） |
 | 2026-11-29 | 環境構築AIの定義に「実行場所の分担（結果はファイルで受け渡し、コミット・push は AI 側に一本化）」「終了時の push」を追記。スパイク用コードと生データの置き場所を §7 に明記 | クラウドセッションから PC の GPU・Docker を使えないため。タスクごとの判断のぶれを防ぐため（提案：`docs/proposals/20261129-env-prompt-review.md` E-1〜E-3、Varutan85 承認済み） |
 | 2026-11-29 | 記録（判定・決定事項ログ・実施記録・引き継ぎ・PR／Issue）では、人の行為を「人間」ではなく作業者の GitHub アカウント名（Varutan85）で書く（`CLAUDE.md` §1） | 誰が判断・実施したかを後から追えるようにするため（Varutan85 の指示） |
+| 2026-11-29 | Issue・PR・コミットの件名と本文を日本語にする。Conventional Commits の型とスコープは英語のまま。既存の Issue・PR・コミットは書き換えない（`CLAUDE.md` §7.4・§7.5） | ドキュメントは日本語なのに Git の記録だけ英語で読みにくかったため（Varutan85 の指示、Issue #25） |
 | 2026-11-29 | 変換エンジン（v1）は **TripoSplat** に確定（全モデル常駐、`num_gaussians=262144`・`steps=20`・`guidance=3`）。T-002（TRELLIS 軽量版）は実施しない | T-001 の実測で判定基準をすべて満たした（OOM 0件、VRAM 最大 7,265MiB〔待機分込み〕、変換 P95 37.5s、ロード最大 11.9s）。ただし VRAM の余裕は約 220MiB と小さく、同じ seed でも出力が一致しない点は T-003・T-010・T-108 で扱う（`docs/spike/20261129-triposplat.md`、PR #12 を Varutan85 がマージ） |
 
 ---
