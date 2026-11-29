@@ -8,6 +8,8 @@
 # - 最後の ci-ok ジョブが全ジョブの結果をまとめる。マージ判断（docs/setup/03-github.md）や、
 #   将来ブランチ保護を使えるようになったときの「必須チェック」は ci-ok の1つだけを見ればよい。
 #   ジョブを追加したら ci-ok の needs にも追加すること。
+# - 各チェックは、前のチェックが失敗しても依存のインストールに成功していれば最後まで走らせる
+#   （1回の実行ですべての失敗を見られるようにするため）。ジョブの結果は1つでも失敗すれば失敗になる。
 # - E2E（Playwright）を追加するときは、frontend と同じ形で e2e ジョブを足し、ci-ok の needs に加える。
 
 name: CI
@@ -48,6 +50,7 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
 
       - name: Install dev tools
+        id: install
         # --group は pip 25.1 以上が必要。
         # 実行時の依存（FastAPI 等）が pyproject.toml に入ったら、ここでそれも入れるように変更する。
         run: |
@@ -55,15 +58,19 @@ jobs:
           python -m pip install --group dev
 
       - name: ruff check (lint)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: ruff check --output-format=github .
 
       - name: ruff format --check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: ruff format --check .
 
       - name: mypy (strict)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: mypy
 
       - name: pytest (GPU テストを除く)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pytest -m "not gpu"
 
   frontend:
@@ -86,18 +93,23 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: Lint (ESLint + Prettier)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
       - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
       - name: Unit tests (Vitest)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
 
       - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
   ci-ok:
