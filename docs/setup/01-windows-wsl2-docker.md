@@ -215,7 +215,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - docker version：Client = 29.9.3、Server = Docker Desktop 4.100.1（Engine 29.9.3、containerd v2.4.2）。`docker run --rm hello-world` OK
 - コンテナ内 nvidia-smi：OK（`nvidia/cuda:12.6.3-base-ubuntu24.04`。NVIDIA-SMI 610.57.01／KMD 610.88／CUDA UMD 13.3、RTX 4060 Ti、使用量 1751MiB / 8188MiB）
 - nbody：11474.835 GFLOP/s（34816 bodies、10 iterations 21.127 ms）
-- Docker Disk image location：（未実施）
+- Docker Disk image location：既定（C: ドライブ）のまま（C: の空き：329GB。100GB 以上のため移動不要）
 - git config user.name 設定：（未確認）
 - 詰まった点・メモ：
   - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だったため `wsl --install -d Ubuntu` で導入した。
