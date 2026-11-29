@@ -1,0 +1,35 @@
+# 改行コードの統一設定
+# 方針：テキストファイルはリポジトリ・作業フォルダとも LF に統一する。
+#   - 実行環境は WSL2／Docker（Linux）のため、シェルスクリプトや Dockerfile が
+#     CRLF になると動かなくなる。
+#   - Windows 側の Git の core.autocrlf 設定に左右されないよう、ここで固定する。
+# 例外：Windows でしか使わないスクリプトは CRLF にする。
+
+# 既定：Git がテキストと判定したファイルは LF
+* text=auto eol=lf
+
+# Windows 専用スクリプトは CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# バイナリ（改行変換・差分表示をしない）
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.gz    binary
+*.7z    binary
+*.ply   binary
+*.splat binary
+*.glb   binary
+*.pt    binary
+*.pth   binary
+*.safetensors binary
+*.onnx  binary
+*.sqlite binary
+*.db    binary
