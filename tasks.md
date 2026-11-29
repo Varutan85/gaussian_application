@@ -70,7 +70,7 @@ flowchart TD
 | T-005 | [~] | #13 | Env | リポジトリ骨組み・ツール設定 | — |
 | T-005b | [ ] | | Env | T-009 から回された作業：レビュー担当の Write 制限フック、frontmatter `skills:` とペルソナ指定起動の動作確認（T-005 から分割、2026-11-29） | T-005、人間の承認（フックの内容） |
 | T-006 | [ ] | | Env | docker compose（開発用・GPU 用 backend、mock 用） | T-005 |
-| T-007 | [ ] | | Env | GitHub Actions CI とブランチ保護 | T-005 |
+| T-007 | [~] | #15 | Env | GitHub Actions CI とブランチ保護 | T-005 |
 | T-008 | [ ] | | Env | `docs/licenses.md` 台帳の初版 | T-001, T-003 |
 | T-009 | [~] | | PM／Design | ペルソナ定義（`.claude/agents/` 9本）と汎用スキル（`.claude/skills/` 13本）の整備 | — |
 | T-010 | [ ] | | Design | スパイク結果を受けた `design.md` の暫定値確定 | T-001（T-002）, T-003 |
