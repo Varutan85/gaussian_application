@@ -16,7 +16,7 @@
 | 4 | WSL2 をインストール・更新 | `wsl --version` → WSL バージョン（2.x 以降。3.x でも可）が出る | [x] |
 | 5 | Ubuntu を導入 | `wsl -l -v` → Ubuntu の VERSION が 2 | [x] |
 | 6 | `.wslconfig` を作成（メモリ10GB・スワップ8GB） | Ubuntu で `free -h` → total が約 9.7〜10GB、Swap 8GB | [x] |
-| 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [ ] |
+| 7 | Docker Desktop をインストール（WSL2 バックエンド） | `docker version` → Client と Server の両方が出る | [x] |
 | 8 | コンテナから GPU が見える | `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi` → GPU 名が出る | [ ] |
 | 9 | GPU ベンチマークが動く | §8 の nbody コマンド → `GFLOP/s` の行が出る | [ ] |
 | 10 | Docker のデータ置き場と空き容量を確認 | §9（C: が狭ければ移動） | [ ] |
@@ -208,7 +208,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
   - WSLg 1.0.79、Direct3D 1.611.1-81528511、DXCore 10.0.26100.1-240331-1435.ge-release
 - Ubuntu のバージョン（lsb_release -d）：Ubuntu 26.04.1 LTS（`wsl -l -v` → `Ubuntu  Running  2`、既定のディストリビューション）
 - free -h：Mem total = 9.7Gi、Swap total = 8.0Gi（`.wslconfig`：memory=10GB、swap=8GB）
-- docker version：（未実施）
+- docker version：Client = 29.9.3、Server = Docker Desktop 4.100.1（Engine 29.9.3、containerd v2.4.2）。`docker run --rm hello-world` OK
 - コンテナ内 nvidia-smi：（未実施）
 - nbody：（未実施）
 - Docker Disk image location：（未実施）
@@ -216,6 +216,11 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - 詰まった点・メモ：
   - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だったため `wsl --install -d Ubuntu` で導入した。
   - nvidia-smi・wsl --version の表示が手順書の想定と異なったため、期待される出力を修正した（#7）。
+  - Docker Desktop：Windows 11 Home のためインストーラーに「Use WSL 2 instead of Hyper-V」は出なかった（自動で WSL 2）。設定画面が新デザインで、手順書の項目名と違っていた（§5 を修正）。
+  - Ubuntu から docker を使えるまでに3回エラーが出た（いずれも「よくある失敗」に追記）：
+    1. `permission denied ... docker.sock`：WSL integration を ON にする前から開いていた Ubuntu だった。
+    2. `wsl --terminate Ubuntu` 後に `no such file or directory ... docker.sock`：Docker Desktop との連携が切れた。Docker Desktop の再起動で解消。
+    3. `docker-credential-desktop.exe: executable file not found in $PATH`：Docker Desktop を入れる前から開いていた PowerShell から `wsl` を起動していた。PowerShell を開き直して解消。
 
 ---
 
