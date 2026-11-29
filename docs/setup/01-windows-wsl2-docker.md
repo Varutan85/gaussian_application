@@ -216,7 +216,7 @@ git config --global user.email "190919004+Varutan85@users.noreply.github.com"
 - コンテナ内 nvidia-smi：OK（`nvidia/cuda:12.6.3-base-ubuntu24.04`。NVIDIA-SMI 610.57.01／KMD 610.88／CUDA UMD 13.3、RTX 4060 Ti、使用量 1751MiB / 8188MiB）
 - nbody：11474.835 GFLOP/s（34816 bodies、10 iterations 21.127 ms）
 - Docker Disk image location：既定（C: ドライブ）のまま（C: の空き：329GB。100GB 以上のため移動不要）。`docker system df` OK（イメージ 3件、809.7MB）
-- git config user.name 設定：Windows 側は済（Varutan85）。Ubuntu 側は未設定（Ubuntu の中でコミットするときに §10 のコマンドを実行する）
+- git config user.name 設定：済（Windows・Ubuntu の両方、Varutan85）
 - 詰まった点・メモ：
   - WSL 本体は導入済みだった（WSL 3.0.5.0）が、ディストリビューション（Ubuntu）は未導入だったため `wsl --install -d Ubuntu` で導入した。
   - nvidia-smi・wsl --version の表示が手順書の想定と異なったため、期待される出力を修正した（#7）。
