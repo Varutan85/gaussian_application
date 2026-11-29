@@ -82,7 +82,7 @@ flowchart LR
 | 実行環境 | **WSL2 + Docker（Docker Desktop）+ NVIDIA Container Toolkit** | GPUをコンテナから使用 |
 | メタデータ保存 | SQLite を推奨（設計で確定） | |
 | CI | GitHub Actions | GPUテストはローカルのみ。マージ判断に使うチェックは `ci-ok`（`.github/workflows/ci.yml`。全ジョブの結果をまとめる） |
-| ソース管理 | GitHub（**Public** リポジトリ。2026-11-29 に Private から変更） | 無料プランでルールセットを使うため公開した。`main` はルールセットで保護（削除禁止、force push 禁止、PR 必須〔必須承認数 0・会話の解決必須・マージコミットのみ〕、`ci-ok` 必須。`docs/setup/03-github.md` §3B）。マージ前チェックリストは `docs/setup/03-github.md` §4。**公開リポジトリのため、秘密情報・個人の写真などの個人データをコミットしない**（Push protection は一部しか止めない） |
+| ソース管理 | GitHub（**Public** リポジトリ `Varutan85/gaussian_application`。2026-11-29 に Private から変更） | **作業者（`CLAUDE.md` の「人間」）の GitHub アカウント：Varutan85**。記録にはこの名前で書く（`CLAUDE.md` §1）。無料プランでルールセットを使うため公開した。`main` はルールセットで保護（削除禁止、force push 禁止、PR 必須〔必須承認数 0・会話の解決必須・マージコミットのみ〕、`ci-ok` 必須。`docs/setup/03-github.md` §3B）。マージ前チェックリストは `docs/setup/03-github.md` §4。**公開リポジトリのため、秘密情報・個人の写真などの個人データをコミットしない**（Push protection は一部しか止めない） |
 
 ### 4.1 開発マシン（ターゲット環境）
 - Windows（x64）、Intel Core i7-14700F（内蔵GPUなし）、RAM 16GB、NVIDIA GeForce RTX 4060 Ti（VRAM 8GB、待機時使用量 約1.5GB）、ストレージ 2.79TB。
@@ -213,10 +213,11 @@ flowchart LR
 | 2026-11-15 | 文書の図は必ず Mermaid で書く（`CLAUDE.md` §5.4）。既存のテキスト図（design.md 5点、PROJECT.md・tasks.md・`.claude/README.md` 各1点）を置換 | テキスト図はインデントずれで崩れるため（人間の指示） |
 | 2026-11-15 | 初期構築手順（工程0）を汎用文書 `.claude/bootstrap/` に整備。GitHub を唯一の正本とし、PC とクラウドセッションを使い分ける。Claude のプロジェクトにはリポジトリの手動複製を置かず GitHub 同期のみとする | PC に縛られずに作業を進めるため、また次のプロジェクトで初期構築の調査・説明を繰り返さないため（人間の指示） |
 | 2026-11-23 | 環境を変更する作業は「事前確認 → バックアップ → 実施 → 事後確認」の順で書き・行う。バックアップは最長1か月保存し台帳で管理（`CLAUDE.md` §2.5、スキル `manual-setup-guide`） | インストール済みかを確かめずに導入手順から始めていたため（人間の指摘、Issue #3） |
-| 2026-11-29 | リポジトリを Private から **Public** に変更。`main` はルールセットで保護し、必須チェックは `ci-ok` | 無料プランで CI 失敗時のマージを機械的に止めるため。公開前に全履歴・Issue／PR を精査し、秘密情報・個人情報が無いことを確認済み（提案：`docs/proposals/20261129-env-t007-git-flow-and-branch-protection.md` 案 C、人間の選択） |
-| 2026-11-29 | `CLAUDE.md` §7.6（Issue と PR のフロー）を追加。必須承認数は 0 とし、人間の承認は人間がマージすることで代える。検証目的でも AI はマージ操作を試みない | AI が人間のアカウントで PR を作るため自己承認できない。T-007 で AI が確認のためにマージを試みたことを受けて明文化（同提案、人間承認済み） |
-| 2026-11-29 | 開発中のコードの置き場所（`D:\` か WSL の Ubuntu 内か）は、T-006 で両案の反映時間・所要時間を実測してから決める | bind mount の I/O と変更通知の問題を実測で判断するため（提案：`docs/proposals/20261129-env-dev-source-location.md`、人間承認済み） |
-| 2026-11-29 | 環境構築AIの定義に「実行場所の分担（結果はファイルで受け渡し、コミット・push は AI 側に一本化）」「終了時の push」を追記。スパイク用コードと生データの置き場所を §7 に明記 | クラウドセッションから PC の GPU・Docker を使えないため。タスクごとの判断のぶれを防ぐため（提案：`docs/proposals/20261129-env-prompt-review.md` E-1〜E-3、人間承認済み） |
+| 2026-11-29 | リポジトリを Private から **Public** に変更。`main` はルールセットで保護し、必須チェックは `ci-ok` | 無料プランで CI 失敗時のマージを機械的に止めるため。公開前に全履歴・Issue／PR を精査し、秘密情報・個人情報が無いことを確認済み（提案：`docs/proposals/20261129-env-t007-git-flow-and-branch-protection.md` 案 C、Varutan85 が選択） |
+| 2026-11-29 | `CLAUDE.md` §7.6（Issue と PR のフロー）を追加。必須承認数は 0 とし、承認は作業者（Varutan85）がマージすることで代える。検証目的でも AI はマージ操作を試みない | AI が Varutan85 のアカウントで PR を作るため自己承認できない。T-007 で AI が確認のためにマージを試みたことを受けて明文化（同提案、Varutan85 承認済み） |
+| 2026-11-29 | 開発中のコードの置き場所（`D:\` か WSL の Ubuntu 内か）は、T-006 で両案の反映時間・所要時間を実測してから決める | bind mount の I/O と変更通知の問題を実測で判断するため（提案：`docs/proposals/20261129-env-dev-source-location.md`、Varutan85 承認済み） |
+| 2026-11-29 | 環境構築AIの定義に「実行場所の分担（結果はファイルで受け渡し、コミット・push は AI 側に一本化）」「終了時の push」を追記。スパイク用コードと生データの置き場所を §7 に明記 | クラウドセッションから PC の GPU・Docker を使えないため。タスクごとの判断のぶれを防ぐため（提案：`docs/proposals/20261129-env-prompt-review.md` E-1〜E-3、Varutan85 承認済み） |
+| 2026-11-29 | 記録（判定・決定事項ログ・実施記録・引き継ぎ・PR／Issue）では、人の行為を「人間」ではなく作業者の GitHub アカウント名（Varutan85）で書く（`CLAUDE.md` §1） | 誰が判断・実施したかを後から追えるようにするため（Varutan85 の指示） |
 
 ---
 
