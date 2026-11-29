@@ -1,0 +1,55 @@
+# backend のパッケージ定義とツール設定（担当：環境構築AI、PROJECT.md §7）
+# - 実行時の依存（FastAPI 等）は各担当（A／B）が必要になった時点で PR で追加を依頼する。
+#   ここでは開発ツールだけを入れている。
+# - 依存を追加したら docs/licenses.md に記録する（PROJECT.md §5）。
+# - Python のバージョンは T-001 のスパイク用イメージ（python:3.12）に合わせる。
+
+[project]
+name = "gaussian-application-backend"
+version = "0.1.0"
+description = "画像1枚から 3D Gaussian Splatting を生成するアプリのバックエンド"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+# インストール：pip install --group dev（pip 25.1 以上）または uv sync
+dev = [
+  "ruff==0.17.6",
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["."]
+
+[tool.ruff.lint]
+# E/W：pycodestyle、F：pyflakes、I：import 順、B：bugbear、UP：新しい書き方、
+# N：命名、SIM：簡略化、S：セキュリティ（bandit）、ANN：型注釈（PROJECT.md §8.1 公開関数は必須）
+select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "S", "ANN"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# テストでは assert を使い、テスト関数の戻り値注釈は求めない
+"tests/**" = ["S101", "ANN201"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "tests", "conftest.py"]
+warn_unreachable = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--strict-markers", "--import-mode=importlib"]
+markers = [
+  "gpu: 実 GPU を使うテスト。CI では -m \"not gpu\" で除外し、人間の PC でのみ実行する",
+]
