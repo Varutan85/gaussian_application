@@ -37,3 +37,11 @@
 | @types/node | 22.20.7 | npm | MIT | `vite.config.ts` の型定義（開発ツール） | Node 22 系（`engines`）に合わせて 22 系に固定 | npm メタデータ | Env 2026-11-29 |
 
 - 推移的依存（npm、2026-11-29 時点 208 件）の内訳：MIT 162、Apache-2.0 17、ISC 11、BSD-2-Clause 8、BSD-3-Clause 3、BlueOak-1.0.0 3、MPL-2.0 3（lightningcss 系）、CC-BY-4.0 1（caniuse-lite）。後の2つは上記 vite の注意事項のとおり。
+
+## GitHub Actions（CI）
+
+| 名称 | バージョン／リビジョン | 種別 | ライセンス | 用途 | 注意事項 | 確認元 | 記録者・日付 |
+|---|---|---|---|---|---|---|---|
+| actions/checkout | v6 | GitHub Action | MIT | CI でリポジトリを取得（開発ツール） | GitHub 製。配布物に含まれない。2026-11-29 追記：v6.1.0（`d23441a`）に SHA 固定 | リポジトリの LICENSE | Env 2026-11-29 |
+| actions/setup-python | v6 | GitHub Action | MIT | CI で Python 3.12 を用意（開発ツール） | GitHub 製。配布物に含まれない。2026-11-29 追記：v6.3.0（`ece7cb0`）に SHA 固定 | リポジトリの LICENSE | Env 2026-11-29 |
+| actions/setup-node | v6 | GitHub Action | MIT | CI で Node 22 を用意（開発ツール） | GitHub 製。配布物に含まれない。2026-11-29 追記：v6.5.0（`2499707`）に SHA 固定 | リポジトリの LICENSE | Env 2026-11-29 |
