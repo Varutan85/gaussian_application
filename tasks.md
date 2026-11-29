@@ -63,7 +63,7 @@ flowchart TD
 
 | ID | 状態 | Issue | 担当 | タスク | 依存 |
 |---|---|---|---|---|---|
-| T-004 | [~] | #7 | Env | 人間向け手動セットアップ手順書（WSL2・Docker Desktop・NVIDIA Container Toolkit・`.wslconfig`） | — |
+| T-004 | [x] | #7 | Env | 人間向け手動セットアップ手順書（WSL2・Docker Desktop・NVIDIA Container Toolkit・`.wslconfig`） | — |
 | T-001 | [ ] | | Env 🖥 | **【最優先】技術スパイク：TripoSplat の動作検証と計測** | T-004（人間の導入完了） |
 | T-002 | [ ] | | Env 🖥 | 技術スパイク：TRELLIS 軽量版（T-001 が不可の場合のみ） | T-001 |
 | T-003 | [ ] | | Env | 技術スパイク：Spark ビューアのスマホ描画と LAN 到達性 | T-004 |
