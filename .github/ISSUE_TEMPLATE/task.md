@@ -1,14 +1,15 @@
 ---
 name: タスク
 about: tasks.md のタスク（T-xxx）、またはタスク外の変更（ルール改訂・設計修正・提案など）
-title: "T-xxx: <summary in English>"
+title: "T-xxx: <日本語の要約>"
 labels: []
 assignees: []
 ---
 
 <!--
-書き方（CLAUDE.md §7、7.6 Issue と PR のフロー）
-- すべての変更に Issue を立てる。T-xxx に無い変更は、タイトルを "docs: ..." や "chore: ..." にし、タスク ID 欄に「なし」と書く。
+書き方（CLAUDE.md §7、7.5 プルリクエスト・7.6 Issue と PR のフロー）
+- タイトルは日本語で書き、タスク ID があれば先頭に付ける（例："T-006: docker compose を用意する"）。
+- すべての変更に Issue を立てる。T-xxx に無い変更は、タイトルを "docs: <日本語の要約>" や "chore: <日本語の要約>" にし、タスク ID 欄に「なし」と書く。
 - 起票したら tasks.md の「Issue」列に番号を書く（担当タスク分のみ）。
 - ブランチ名は <type>/<この Issue の番号>-<概要>（例：feat/12-upload-api）。
 -->
