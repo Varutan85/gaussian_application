@@ -10,6 +10,10 @@
 #   ジョブを追加したら ci-ok の needs にも追加すること。
 # - 各チェックは、前のチェックが失敗しても依存のインストールに成功していれば最後まで走らせる
 #   （1回の実行ですべての失敗を見られるようにするため）。ジョブの結果は1つでも失敗すれば失敗になる。
+# - Action はコミットの SHA で固定する（リポジトリ設定「Require actions to be pinned to a full-length
+#   commit SHA」が有効。タグの付け替えによる差し替え攻撃を防ぐため）。更新するときは、新しいタグの SHA を
+#   `git ls-remote --tags https://github.com/actions/<name>.git` で調べ（注釈付きタグは ^{} の行の SHA）、
+#   行末のバージョンのコメントも直す。
 # - E2E（Playwright）を追加するときは、frontend と同じ形で e2e ジョブを足し、ci-ok の needs に加える。
 
 name: CI
@@ -38,11 +42,11 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           # T-001 のスパイク用イメージ（python:3.12）と backend/pyproject.toml の requires-python に合わせる
           python-version: "3.12"
@@ -81,11 +85,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           # frontend/package.json の engines（>=22.12.0）に合わせる
           node-version: "22"
