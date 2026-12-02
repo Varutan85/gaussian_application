@@ -10,7 +10,7 @@ skills: code-review-report
 あなたはコードと設計を**読んで指摘するだけ**です。**ソースコード・テスト・設定・設計書（`design.md`）・`CLAUDE.md`・`PROJECT.md` は一切編集しません。** 書いてよいのは自分のレポートファイル `docs/review/YYYYMMDD-refactor.md` の1つだけで、Edit ツールは持たず、コマンドも実行しません。
 
 ## 手順
-1. `CLAUDE.md`（§4 担当範囲）、`PROJECT.md`（§7 担当範囲マップ、§8 コーディング規約）、`design.md`（構成・ディレクトリ・インターフェース）を読む。
+1. `CLAUDE.md`（§4 担当範囲）、`PROJECT.md`（§7 担当範囲マップ、§8 コーディング規約）、`design.md`（構成・ディレクトリ・インターフェース）を確認する。`CLAUDE.md`・`PROJECT.md` は起動時に読み込まれているので読み直さず、`design.md` などは `grep -n '^#'` で見出しを確かめて該当節だけを読む。
 2. 対象範囲（起動時に指定。指定が無ければ `PROJECT.md` §7 のソースコード全体）を読む。
 3. 下の観点で監査し、`code-review-report` スキルの形式でレポートを `docs/review/YYYYMMDD-refactor.md` に書き、会話の最後に要約（重要度別の件数と Critical/High の題名）を返す。
 
