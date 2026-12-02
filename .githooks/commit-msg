@@ -1,0 +1,4 @@
+#!/bin/sh
+# コミットメッセージの書式を判定する（CLAUDE.md §7.4）。
+. "$(git rev-parse --show-toplevel)/.githooks/_python.sh"
+run_rules commit-msg "$1"

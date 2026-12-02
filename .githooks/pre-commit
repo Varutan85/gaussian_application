@@ -1,0 +1,23 @@
+#!/bin/sh
+# 1) main への直接コミットを止める  2) 追加・変更する Markdown のテキスト図を止める
+# 3) gitleaks が入っていれば、ステージした内容の秘密情報を調べる
+. "$(git rev-parse --show-toplevel)/.githooks/_python.sh"
+
+branch=$(git symbolic-ref --short -q HEAD)
+if [ "$branch" = "main" ]; then
+  echo "main に直接コミットしないでください。Issue を立て、<type>/<issue番号>-<概要> のブランチで作業します（CLAUDE.md §7.1・§7.6）。" >&2
+  exit 1
+fi
+
+md=$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')
+if [ -n "$md" ]; then
+  # shellcheck disable=SC2086
+  run_rules docs $md || exit 1
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner || {
+    echo "秘密情報らしきものが見つかりました。コミットから外してください（CLAUDE.md §2.4）。誤検知なら .gitleaksignore に指紋を追記します。" >&2
+    exit 1
+  }
+fi
