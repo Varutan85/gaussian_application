@@ -1,0 +1,16 @@
+#!/bin/sh
+# push するブランチの名前を判定する（CLAUDE.md §7.1）。main への直接 push も止める。
+. "$(git rev-parse --show-toplevel)/.githooks/_python.sh"
+
+status=0
+while read -r local_ref _local_sha remote_ref _remote_sha; do
+  case "$local_ref" in refs/heads/*) ;; *) continue ;; esac
+  name=${remote_ref#refs/heads/}
+  if [ "$name" = "main" ]; then
+    echo "main に直接 push しないでください。PR 経由で変更します（CLAUDE.md §7.6）。" >&2
+    status=1
+    continue
+  fi
+  run_rules branch "$name" || status=1
+done
+exit $status
