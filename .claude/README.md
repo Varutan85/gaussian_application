@@ -58,7 +58,8 @@ flowchart LR
 ```
 
 - Claude Code の `--agent` オプション等でペルソナを直接指定できる場合はそれでもよい（使っているバージョンで要確認）。
-- 定義の frontmatter の `skills:` はスキルを自動で読み込むための指定。読み込まれない場合でも、本文の指示に従ってスキルを使うので動作は変わらない。
+- 定義の frontmatter の `skills:` は、起動時にスキルの**本文ごと**読み込む指定。毎回必ず使うもの（`session-kickoff`、レビュー担当の `code-review-report`）だけを書く。その他のスキルは各定義の「使う場面で読むスキル」に一覧し、その場面になってから読む（`CLAUDE.md` §1.1）。
+- サブエージェントとして起動するときは、指示にタスク ID と読む節を書く（例：「T-xxx を担当。`design.md` は §3・§6 だけ読む」）。定義の点検が必要なときだけ「最初に `persona-prompt-review` を実施」と添える。
 
 ### 工程6（並列レビュー）
 PM セッションで「refactor-reviewer、performance-reviewer、security-reviewer を並列に起動し、対象 <範囲／コミット> をレビューさせて」と指示する。各レビュー担当は自分のレポートを `docs/review/YYYYMMDD-<種別>.md` に書く（ソースと設計書は編集しない）。PM が3本を `review_report.md` に統合する。
@@ -67,8 +68,8 @@ PM セッションで「refactor-reviewer、performance-reviewer、security-revi
 1. `bootstrap/README.md`（工程0）に従って、Claude の設定・GitHub の最小準備・作業場所のルールを整える。アカウント単位の設定は初回のみ。
 2. `CLAUDE.md` と `.claude/` をそのままコピーする。
 3. `PROJECT.md` を `bootstrap/PROJECT.template.md` から同じ節構成（`CLAUDE.md` §8）で書く。特に §7（担当範囲マップ：各ペルソナのパスと「ソースコード」の範囲）は必須。
-4. 各ペルソナは初回起動時に `persona-prompt-review` で自己点検する。プロジェクトに合わない点は `PROJECT.md` 側で吸収し、汎用文書は書き換えない（どうしても必要なら PM が改訂案を出す）。
+4. 各ペルソナを初めて使うときは、呼び出し側が `persona-prompt-review` での自己点検を指示する。プロジェクトに合わない点は `PROJECT.md` 側で吸収し、汎用文書は書き換えない（どうしても必要なら PM が改訂案を出す）。
 
 ## 変更のルール
-- 各ペルソナは初回起動時に `persona-prompt-review` で自己点検し、結果を提案として出す。**自分の定義は書き換えない。**
+- 定義を初めて使うときと更新したときは、呼び出し側（人間または PM）が `persona-prompt-review` での自己点検を指示し、ペルソナは結果を提案として出す。**自分の定義は書き換えない。**
 - 改訂は PM が案を作り、人間が承認したものだけを反映する。汎用文書なので、他プロジェクトでも通用する内容かを必ず確認する。
