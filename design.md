@@ -3,6 +3,7 @@
 > 作成：設計エンジニアAI（フェーズ2）／作成日：2026-11-15
 > 前提：`CLAUDE.md`（汎用の憲法）と `PROJECT.md`（プロジェクト固有の定義）。本書と両者が矛盾する場合は `CLAUDE.md` → `PROJECT.md` の順で優先する。
 > ステータス：**仮承認済み（2026-11-15、スパイク前の仮承認）**。T-010 で暫定値を確定した後、差分のみ人間が再承認する。技術スパイク（T-001〜T-003）の結果を受けて §11 の「スパイク後に確定する値」を更新する（T-010）。
+> 2026-12-20：T-001 の結果（提案 `docs/proposals/20261129-env-triposplat-spike-design-impact.md` D-1〜D-13、Varutan85 承認済み・決定 D-026）を反映した（T-010a）。T-003 の結果で決まる値（Gaussian 数の上限、`devicePixelRatio`、ネットワーク方式、offload の既定）は【暫定】のまま残し、T-010b で確定する。
 > 記法：【暫定】＝スパイク結果または人間の判断で変わりうる値。【提案】＝`docs/proposals/` に改善提案として記録済みの事項。
 
 ---
@@ -12,7 +13,7 @@
 | 論点 | 決定 |
 |---|---|
 | プロセス構成 | `backend` コンテナ内で **API プロセス（uvicorn）** と **GPU ワーカープロセス（1つ）** を分離。ワーカーが落ちても API は生き残り、ワーカーを殺せば VRAM は確実に解放される |
-| VRAM 運用 | モデル重みはワーカーに**常駐**（ロード済み状態で P95 90秒を狙う）。ジョブ終了ごとに中間テンソルを解放（`empty_cache`）。**アイドル10分でワーカーごとアンロード**【暫定】。OOM 時はワーカーを再起動 |
+| VRAM 運用 | モデル重みはワーカーに**常駐**（ロード済み状態で P95 90秒を狙う）。ジョブ終了ごとに中間テンソルを解放（`empty_cache`）。**アイドル10分でワーカーごとアンロード**（T-001 で再ロード 8〜13s を確認し確定）。VRAM の余裕が小さいため、段階ごとに必要なモデルだけ GPU に載せる方式を設定 `ENGINE_OFFLOAD=none\|stage` で選べる（既定 none【暫定：T-003 で PC のビューアを開いた状態が OOM なら stage】）。OOM 時はワーカーを再起動 |
 | 状態保存 | SQLite（WAL）をジョブ・アセットの唯一の正とする。ファイル実体は Docker ボリューム `/data` |
 | 配信形式 | 生成元 `.ply`（保存・ダウンロード用）→ サーバーで **`.splat`（32B/Gaussian）に変換して配信**。262,144個で約8.4MB、`PROJECT.md` §6.1 の30MB以下を満たす |
 | ビューア | **Spark（@sparkjsdev/spark、MIT）** v2.x ＋ three.js。WebGL2。バージョンは固定（pin） |
@@ -33,11 +34,11 @@ flowchart LR
     Web["web（nginx）<br/>/ → frontend 静的ファイル<br/>/api → backend:8000"]
     subgraph backend["backend（GPU, NVIDIA runtime）"]
       API["API プロセス（uvicorn／FastAPI）<br/>api/ ルーティング・スキーマ<br/>jobs/ JobService・Dispatcher<br/>storage/ Repository"]
-      Worker["GPU ワーカープロセス（1つ）<br/>engine/ EngineAdapter<br/>（TripoSplat／TRELLIS／Mock）"]
+      Worker["GPU ワーカープロセス（1つ）<br/>engine/ EngineAdapter<br/>（TripoSplat／Mock）"]
       API -- "multiprocessing（spawn）<br/>cmd／event キュー" --> Worker
     end
     DataVol[("gs-data:/data<br/>SQLite・画像・生成物")]
-    ModelVol[("gs-models:/models<br/>HF キャッシュ・重み")]
+    ModelVol[("gs-models:/models<br/>モデル重み（リビジョン固定）")]
   end
   Browser -- "HTTP（LAN）<br/>例: http://192.168.x.x:8080" --> Web
   Web -- "/api" --> API
@@ -56,7 +57,7 @@ flowchart LR
 - ワーカーは `multiprocessing.get_context("spawn")` で起動する（CUDA と fork の相性問題を避ける）。
 - 通信：`cmd_queue`（API→ワーカー：`RunJob`、`Unload`、`Shutdown`）、`event_queue`（ワーカー→API：`Loading`、`Loaded`、`Progress`、`Completed`、`Failed`、`Unloaded`）。イベントは dataclass を pickle で渡す。
 - **ディスパッチャ**（API プロセス内の asyncio タスク）が「DB 上で最も古い `queued` ジョブ」を1件ずつワーカーに渡す。同時実行は常に1件（`PROJECT.md` §3.3）。
-- **ウォッチドッグ**：ワーカーの `is_alive()` を1秒ごとに確認。実行中に死んだら当該ジョブを `failed`（`ENGINE_CRASHED` または直前に OOM 兆候があれば `GPU_OUT_OF_MEMORY`）にしてワーカーを再生成する。ジョブごとのタイムアウト（既定 600秒【暫定】）を超えたらワーカーを強制終了し `JOB_TIMEOUT` にする。
+- **ウォッチドッグ**：ワーカーの `is_alive()` を1秒ごとに確認。実行中に死んだら当該ジョブを `failed`（`ENGINE_CRASHED` または直前に OOM 兆候があれば `GPU_OUT_OF_MEMORY`）にしてワーカーを再生成する。ジョブごとのタイムアウト（既定 180秒。T-001 の実測最大 39.5s の約 4.5 倍）を超えたらワーカーを強制終了し `JOB_TIMEOUT` にする。
 
 ### 1.3 なぜこの構成か（検討した代替案）
 
@@ -190,7 +191,7 @@ gaussian_application/
 
 - リクエスト：`multipart/form-data`
   - `image`（必須、ファイル 1 個）
-  - `options`（任意、JSON 文字列）：`{"num_gaussians": 262144, "seed": 0}`。`num_gaussians` は 32768〜262144 の 32 の倍数【暫定：スパイク後に上限確定】。
+  - `options`（任意、JSON 文字列）：`{"num_gaussians": 262144, "seed": 0}`。`num_gaussians` は 32768〜262144 の 32 の倍数（エンジンの制約。T-001 で確認。数による変換時間・VRAM の差はほぼ無い）。既定値と上限は `DEFAULT/MAX_NUM_GAUSSIANS`（§8）【暫定：T-003 のスマホ FPS で確定】。
 - ヘッダ：`Idempotency-Key`（任意、フロントは送信ごとに UUID を生成して付ける）。
   - 同じキーで24時間以内に再送 → **新規ジョブを作らず既存ジョブを 202 で返す**（連打・再送対策）。
 - 処理順（失敗した時点で返す）：
@@ -232,7 +233,7 @@ gaussian_application/
 
 - `status`：`queued` / `preparing` / `processing` / `succeeded` / `failed`（§4）。
 - `stage`（`processing` 中の細分）：`preprocess`（背景除去）→ `encode`（特徴抽出）→ `sampling`（拡散サンプリング）→ `decode`（Gaussian 復元）→ `export`（ファイル書き出し）。
-- `progress`：0.0〜1.0。段階ごとの重みで合成する（preprocess 0.10 / encode 0.05 / sampling 0.70 / decode 0.10 / export 0.05【暫定：スパイクの実測比率で調整】）。単調増加を保証する。
+- `progress`：0.0〜1.0。段階ごとの重みで合成する（preprocess 0.01 / encode 0.02 / sampling 0.94 / decode 0.02 / export 0.01）。T-001 の実測で sampling が全体の約 95%（1 ステップ約 1.75s）だったため。sampling の fraction はサンプラーのステップごとのコールバック（`step / steps`）から出す。単調増加を保証する。
 - `succeeded` 時は `asset_id` が入る。`failed` 時は `error` に §3.9 形式の `{code, message}` が入る。
 - 完了・失敗したジョブ記録は 7日保持【暫定】。
 
@@ -296,7 +297,8 @@ gaussian_application/
 
 - `engine.state`：`not_loaded` / `loading` / `ready` / `unloading` / `error`。
 - `status`：エンジンが `error`、またはストレージ不足で `degraded`。API 自体が応答できない＝サーバー停止はフロント側で判定（§7.4）。
-- GPU 情報は API プロセスから NVML（`nvidia-ml-py`）で取得し、取得できない（CI 等）場合は `available: false`。この呼び出しは 5秒キャッシュし、P99 300ms を守る。
+- GPU 情報は API プロセスから NVML（`nvidia-ml-py`、BSD）で取得し、取得できない（CI 等）場合は `available: false`。この呼び出しは 5秒キャッシュし、P99 300ms を守る。
+- **空き VRAM に `torch.cuda.mem_get_info()` を使わない**：WSL2 では他プロセスの使用量に関係なく固定値（T-001 で常に 7,063MiB）を返すため。ワーカー側で空き容量を見る場合も NVML（または nvidia-smi）の値を使う。
 
 ### 3.10 エラーコード一覧
 
@@ -387,7 +389,8 @@ stateDiagram-v2
 ```
 
 - 起動時プリロード：`ENGINE_PRELOAD=true`（既定 false【暫定】）ならサーバー起動直後にロードする。デモ前にウォームアップしたい場合に使う。
-- アイドルアンロードは「PC 側でビューアを開くと VRAM が競合する」（`PROJECT.md` §3.4）への対策。`ENGINE_IDLE_UNLOAD_SEC`（既定 600）で調整。
+- アイドルアンロードは「PC 側でビューアを開くと VRAM が競合する」（`PROJECT.md` §3.4）への対策。`ENGINE_IDLE_UNLOAD_SEC`（既定 600）で調整。T-001 で再ロードは 8〜13s と短いため、600s のまま確定（PC で他の GPU 作業をする頻度に合わせて短くしてよい）。
+- **offload 方式**（`ENGINE_OFFLOAD`、§5.3）：`none`（既定）は 5 つのモデルを常駐させる。`stage` は段階ごとに必要なモデルだけ GPU に載せ、他は CPU に置く。T-001 実測で `stage` は nvidia-smi のピークが 7,277MiB → 4,984MiB に下がる代わりに、変換が約 +1.5s、RSS が約 +2.1GB（MemAvailable 最小 2.7GB）になる。既定は T-003（PC でビューアを開いた状態の VRAM）の結果で見直す【暫定】。
 - OOM 発生時：ジョブを `GPU_OUT_OF_MEMORY` で失敗させ、**ワーカーを終了→再生成**する（断片化した VRAM を確実に戻すため）。次のジョブは `preparing` から始まる。
 
 ---
@@ -405,8 +408,8 @@ Stage = Literal["preprocess", "encode", "sampling", "decode", "export"]
 
 @dataclass(frozen=True)
 class EngineInfo:
-    name: str            # "triposplat" | "trellis" | "mock"
-    version: str         # モデル重みのリビジョン（HF の commit 等）
+    name: str            # "triposplat" | "mock"
+    version: str         # モデル重みのリビジョン（HF の commit。§5.3）
     max_gaussians: int
     supports_seed: bool
 
@@ -455,7 +458,8 @@ class EngineAdapter(Protocol):
 
 - 例外：`EngineLoadError`、`EngineOutOfMemoryError`、`EngineError`（`core/errors.py`）。アダプタは `torch.cuda.OutOfMemoryError` と、メッセージに `CUDA out of memory`／`CUBLAS_STATUS_ALLOC_FAILED` を含む `RuntimeError` を `EngineOutOfMemoryError` に変換する責任を持つ。
 - **形式変換（PLY→`.splat`）とサムネイル生成はアダプタの外**（`engine/formats.py`）で行い、ワーカーが `generate()` の後に呼ぶ。アダプタを差し替えても配信形式が変わらないようにするため。
-- エンジン選択：環境変数 `ENGINE=triposplat|trellis|mock`。`registry.py` が生成する。torch を import するアダプタは**遅延 import**（`mock` 選択時に torch 不要にし、CI イメージを軽くする）。
+- エンジン選択：環境変数 `ENGINE=triposplat|mock`（TRELLIS は T-001 で不要になった。§5.4）。`registry.py` が生成する。torch を import するアダプタは**遅延 import**（`mock` 選択時に torch 不要にし、CI イメージを軽くする）。
+- `supports_seed`：同じ入力・同じ `seed` で同じ PLY を返せるなら True。TripoSplat は公式のままでは一致しない（§5.3）ため、アダプタ側で対策し、T-106／T-108 で一致を確認できなければ False にする。
 
 ### 5.2 MockEngine（`engine/mock.py`）
 
@@ -473,25 +477,32 @@ CI と UI 開発で使う。GPU・torch 不要。
 
 ### 5.3 TripoSplatEngine（`engine/triposplat.py`）
 
-公開情報から想定するパイプライン（スパイク T-001 で確認・修正する）：
+T-001 で公式コード（[VAST-AI-Research/TripoSplat](https://github.com/VAST-AI-Research/TripoSplat) commit `d8db9e0`）を読み、実機で確認した構成（`docs/spike/20261129-triposplat.md`）：
 
 ```mermaid
 flowchart LR
-  A["入力画像"] --> B["背景除去<br/>（BiRefNet）"]
-  B --> C["DINOv3 特徴"]
-  C --> D["flow-matching サンプリング<br/>（steps=20, guidance=3）"]
-  D --> E["VAE デコード<br/>（num_gaussians, 32の倍数）"]
-  E --> F["Gaussian（PLY）"]
+  A["入力画像"] --> B["preprocess<br/>背景除去（BiRefNet）<br/>1024×1024 に切り出し"]
+  B --> C["encode<br/>DINOv3 特徴＋<br/>FLUX.2 VAE エンコーダ"]
+  C --> D["sampling<br/>flow-matching<br/>（steps=20, guidance=3）"]
+  D --> E["decode<br/>VAE デコーダ<br/>（num_gaussians, 32の倍数）"]
+  E --> F["export<br/>Gaussian（PLY）"]
 ```
 
-- 重み：Hugging Face `VAST-AI/TripoSplat`（拡散モデル fp16、VAE デコーダ fp16）＋ DINOv3 ＋ BiRefNet。`HF_HOME=/models/hf` に置く。**重みのリビジョンを固定**し `EngineInfo.version` に記録する。
-- 進捗：サンプラーのステップごとのコールバックで `sampling` の fraction を出す。公式実装にフックが無い場合はラッパで各段階を分けて呼び、段階単位の進捗にする（スパイクで判断）。
-- VRAM 節約の選択肢（スパイクで効果を測る）：fp16、段階ごとにモデルを GPU⇔CPU 移動（BiRefNet → DINOv3 → 本体の順に必要なものだけ GPU へ）、`num_gaussians` 上限の引き下げ。
-- 背景除去モデル（BiRefNet）のライセンスはスパイクで確認して `docs/licenses.md` に記録する。
+- 構成モデル（5つ、合計約 3.8GB）：BiRefNet（fp16）、DINOv3 ViT-H（bf16）、FLUX.2 VAE エンコーダ（bf16）、TripoSplat flow model（fp16）、TripoSplat VAE デコーダ（fp16）。ライセンスは `docs/licenses.md`（T-008）。
+- 段階分割：公式の `preprocess_image` → `encode_image` → `sample_latent` → `decoder.decode` → `to_ply_bytes` を順に呼び、§3.4 の `stage` に対応させる（`run()` と同じ処理・同じ時間であることを T-001 で確認）。
+- 入力：公式は短辺を 1024 にリサイズしてから背景除去し、1024×1024 に切り出す。`ENGINE_INPUT_SIDE=1024` で確定。RGBA で実アルファがある画像は公式が背景除去を省略する。
+- 進捗：`sample_latent(..., callback=fn(step, total))` がステップごとに呼ばれるので、`sampling` の fraction は `step / total` で出す。他の段階は開始・終了で 0／1 を出す。
+- 重み：Hugging Face `VAST-AI/TripoSplat` を **`snapshot_download(repo_id, revision="56a96e603204ec410c4da60c13ea4fa09a2169a9", local_dir="/models/triposplat")`** で公式の `ckpts/` 構成に置き、ファイルパスを直接渡す（公式がパスを受け取るため。`HF_HOME` のキャッシュ構成は使わない）。リビジョンは設定 `TRIPOSPLAT_REVISION`（§8）で固定し、`EngineInfo.version` に記録する。
+- VRAM：既定（`ENGINE_OFFLOAD=none`）は 5 つすべてを `load()` で GPU に載せて常駐させる。T-001 実測：ロード後 allocated 3,363MiB、変換中のピークは encode 段階で allocated 4,702MiB、nvidia-smi 最大 7,277MiB（待機分 約1.7GB 込み）。`ENGINE_OFFLOAD=stage` では段階ごとに必要なモデルだけ GPU に移す（公式には無い処理なので、アダプタで実装する。T-001 の計測スクリプト `docker/backend/spike/triposplat/` の `--offload stage` が参考）。
+- `release_transient()`：gc＋`torch.cuda.empty_cache()` で、allocated がロード直後の値に戻ることを T-001 で確認済み（中間テンソルは残らない）。
+- seed：公式は VAE エンコーダのサンプリングと初期ノイズにだけ `torch.Generator(device).manual_seed(seed)` を使い、デコーダは seed なしの `torch.rand` を使う（`model.py` 1212・1399 行）。このため**アダプタはデコード前に `torch.manual_seed(seed)`（と `torch.cuda.manual_seed_all(seed)`）を設定する**。それでも一致しなければ `supports_seed=False`（T-106／T-108 で確認）。
+- 出力：SH 次数は 0（DC 成分のみ）。PLY は 1 Gaussian 68 バイト（262,144 個で約 17MiB）。公式の `.splat` 書き出しは既定の回転（Y-up 変換、`_DEFAULT_TRANSFORM`）を掛けるため、`formats.py`（§6.3）の座標変換を公式の `to_splat_bytes()` と一致させる。
+- OOM：T-001 では OOM が起きず、例外の型と「OOM 後に同じプロセスで続行できるか」は未確認。§5.1 の変換規則（`torch.cuda.OutOfMemoryError` と `CUDA out of memory` を含む `RuntimeError`）で実装し、T-108 で誘発して確認する。OOM 後はワーカーを再生成する方針（§4.4）なので、同じプロセスで続行できなくても困らない。
+- 不採用にした案：重みを HF キャッシュ（`HF_HOME`）に置く案は、公式がファイルパスを受け取るため変換の手間が増えるだけなので採らない。
 
 ### 5.4 TrellisEngine（予備）
 
-- T-001 で TripoSplat が 8GB で動かない場合のみ実装（T-111）。TRELLIS の Gaussian 出力を同じ `GenerateResult`（PLY）に揃える。
+- **v1 では実装しない**（T-001 で TripoSplat が採用可になったため。T-002・T-111 は不要。決定 D-025）。将来エンジンを追加するときも、出力を同じ `GenerateResult`（PLY）に揃える。
 
 ---
 
@@ -563,15 +574,16 @@ CREATE INDEX idx_assets_created ON assets(created_at DESC) WHERE deleted_at IS N
    └─ preprocessed.png                  背景除去結果（Should のプレビュー用）
 ```
 
-- `/models`（ボリューム `gs-models`）：`HF_HOME` ほか重みキャッシュ。初回ダウンロード後は再取得しない。
+- `/models`（ボリューム `gs-models`）：モデル重み。TripoSplat は `/models/triposplat/`（§5.3、固定リビジョン）。初回ダウンロード後は再取得しない。
 - パスは常に `FileStore` 経由で組み立てる。ID は UUID 正規表現で検証してから `Path` に結合し、`resolve()` 後にベースディレクトリ配下であることを `is_relative_to` で確認する（§9.3）。
 - 入力画像はアセット完成後も保持する（再実行に使う）。アセット削除時に、他のジョブから参照されていなければ一緒に削除する。
-- 容量目安：1件あたり PLY 約16〜65MB（SH 次数による）＋ splat 8.4MB。2.79TB に対して問題は無いが、空き 2GB 未満で受付停止（`507`）。
+- 容量目安：1件あたり PLY 約17MB（SH 次数 0、262,144 個。T-001 実測）＋ splat 約8MB。2.79TB に対して問題は無いが、空き 2GB 未満で受付停止（`507`）。
 
 ### 6.3 `.splat` 形式（配信用）
 
 - 1 Gaussian = 32 バイト：位置 float32×3、スケール float32×3（exp 適用済み）、色 RGBA uint8×4（SH の DC 成分＋sigmoid(opacity)）、回転 uint8×4（正規化クォータニオンを 128 中心で量子化）。
-- 視点依存色（SH 高次）は失われる。1枚画像生成ではデモ上の影響は小さいと判断した【暫定】。画質差は T-003 で目視確認し、問題なら SPZ（Spark が対応）への切替を検討する。
+- TripoSplat の出力は SH 次数 0（DC 成分のみ）なので、`.splat` にしても色情報は失われない（T-001 で確認）。失われるのは量子化の分（色・不透明度・回転を 8bit）だけで、その見え方は T-003 で目視確認する。問題なら SPZ（Spark が対応）への切替を検討する。
+- 座標系：公式の `to_splat_bytes()` は既定の回転（Y-up 変換）を掛けて書き出す。`formats.py` は同じ変換を掛け、公式の `to_splat_bytes()` と同じバイト列（または同じ座標）になることを T-105／T-108 で確認する。
 - 不透明度が極小（< 1/255）の Gaussian は除外し、サイズを削る。
 
 ---
@@ -641,17 +653,19 @@ flowchart TD
 |---|---|---|
 | `ENGINE` | `mock`（CI）／`triposplat`（本番） | エンジン選択 |
 | `DATA_DIR` | `/data` | データ保存先 |
-| `MODELS_DIR` | `/models` | 重みキャッシュ |
+| `MODELS_DIR` | `/models` | モデル重みの置き場所（TripoSplat は `<MODELS_DIR>/triposplat`。§5.3） |
+| `TRIPOSPLAT_REVISION` | `56a96e603204ec410c4da60c13ea4fa09a2169a9` | 重みのリビジョン（HF の commit。T-001 で計測したもの） |
 | `MAX_UPLOAD_BYTES` | 20971520 | 20MB |
 | `MAX_IMAGE_PIXELS` | 40000000 | 4,000万画素（Pillow の解凍爆弾対策も同値） |
 | `MAX_IMAGE_SIDE` | 8192 | 長辺上限 |
-| `ENGINE_INPUT_SIDE` | 1024【暫定】 | エンジンに渡す前に長辺をこのサイズに縮小 |
+| `ENGINE_INPUT_SIDE` | 1024 | エンジンに渡す前に長辺をこのサイズに縮小（公式も 1024 固定。T-001） |
 | `QUEUE_MAX` | 5 | 待機＋実行の上限 |
-| `JOB_TIMEOUT_SEC` | 600 | 1ジョブの上限時間 |
+| `JOB_TIMEOUT_SEC` | 180 | 1ジョブの上限時間（T-001 の最大 39.5s の約 4.5 倍。`steps` を増やす余地を残す） |
 | `ENGINE_PRELOAD` | false | 起動時ロード |
 | `ENGINE_IDLE_UNLOAD_SEC` | 600 | アイドルアンロード（0で無効） |
-| `DEFAULT_NUM_GAUSSIANS` | 262144【暫定】 | |
-| `MAX_NUM_GAUSSIANS` | 262144【暫定】 | |
+| `ENGINE_OFFLOAD` | `none` | `none`＝全モデル常駐／`stage`＝段階ごとに必要なモデルだけ GPU に載せる（§4.4、§5.3）【暫定：既定は T-003 で確定】 |
+| `DEFAULT_NUM_GAUSSIANS` | 262144【暫定：T-003】 | エンジン側の制約は無い（T-001）。スマホ FPS で決める |
+| `MAX_NUM_GAUSSIANS` | 262144【暫定：T-003】 | 範囲はエンジンの 32,768〜262,144（32 の倍数） |
 | `CORS_ALLOW_ORIGINS` | 空 | カンマ区切り。開発時のみ `http://<PCのLAN IP>:5173` 等を入れる |
 | `MIN_FREE_BYTES` | 2147483648 | 受付停止する空き容量 |
 | `LOG_LEVEL` | `INFO` | |
@@ -716,7 +730,7 @@ flowchart TD
 |---|---|---|---|---|
 | P1 | 変換時間（ロード済み） | P95 ≤ 90s | ジョブの `stage_timings_ms` と `processing_ms` を DB から集計。`backend/tests/perf/bench_conversion.py`（`@pytest.mark.gpu`）が固定画像セット10枚 × 3周を連続投入 | 30 |
 | P2 | 初回ロード時間 | ≤ 180s | ワーカー生成〜`Loaded` イベントまで。コールド（コンテナ再起動直後、OS のファイルキャッシュあり／なし両方） | 各5 |
-| P3 | VRAM ピーク | ≤ 7.5GB【暫定】（8GB − 余裕） | ワーカー内で `torch.cuda.max_memory_allocated()`（段階別にリセット）＋ 外側から `nvidia-smi --query-gpu=memory.used --format=csv -lms 100` を並走。両方記録（後者はドライバ・他プロセス込み） | P1 と同時 |
+| P3 | VRAM ピーク | ≤ 7.5GB（8GB − 余裕。T-001 実測 7,277MiB で確定。余裕が約 220MiB しかないため `ENGINE_OFFLOAD` で調整可） | ワーカー内で `torch.cuda.max_memory_allocated()`（段階別にリセット）＋ 外側から `nvidia-smi --query-gpu=memory.used --format=csv -lms 100` を並走。両方記録（後者はドライバ・他プロセス込み） | P1 と同時 |
 | P4 | RAM ピーク（WSL2） | WSL 割当 10GB 内でスワップ多発なし | `psutil` でワーカー・API の RSS を 200ms 間隔記録＋ `free -m`、`vmstat 1`（si/so 列） | P1 と同時 |
 | P5 | API 応答（ジョブ以外） | P99 ≤ 300ms | `backend/tests/perf/bench_api.py`：httpx で `/health`、`/jobs/{id}`、`/assets`（50件）、`/assets/{id}` を各 1,000 回。**変換ジョブ実行中と非実行中の2条件**で計測（GIL・I/O 競合の影響を見る）。LAN 経由（スマホ相当）は別途 `e2e/perf/` から 200 回 | 各1,000 |
 | P6 | ビューア FPS／フレーム時間 | PC 60fps、スマホ 30fps 以上 | `frontend/src/perf/frameStats.ts`：`?perf=1` で自動回転30秒、`requestAnimationFrame` の間隔を記録し、P50/P95/P99、ジッター、33.3ms 超フレーム率、16.7ms 超フレーム率を画面表示＋JSON ダウンロード。PC は Playwright（`e2e/perf/viewer.spec.ts`）で自動化、スマホは手動で JSON を取得 | 30秒×3回 |
@@ -738,18 +752,25 @@ flowchart TD
 
 ## 11. スパイク後に確定する値
 
-| 項目 | 現在の暫定値 | 決める根拠 |
+| 項目 | 値 | 状態・根拠 |
 |---|---|---|
-| エンジン | TripoSplat | T-001（不可なら T-002 TRELLIS） |
-| `DEFAULT/MAX_NUM_GAUSSIANS` | 262144 | VRAM ピーク（P3）とスマホ FPS（P6） |
-| `ENGINE_INPUT_SIDE` | 1024 | エンジンの想定入力解像度 |
-| 配信形式 | `.splat` | 画質（SH 欠落の影響）とサイズ |
-| 進捗の段階重み | §3.4 の値 | 段階別実測時間の比率 |
-| アイドルアンロード時間 | 600秒 | ロード時間（P2）とのトレードオフ |
-| `JOB_TIMEOUT_SEC` | 600 | P1 の最大値 × 3 程度 |
-| VRAM 余裕 | 7.5GB | 待機時 1.5GB との合計 |
-| WSL2 ネットワークモード | 未定 | T-003 |
-| `PROJECT.md` §6.1 の性能基準そのもの | `PROJECT.md` の値 | 実測が基準を大きく外れる場合、根拠を本書に記録して人間に再調整を提案 |
+| エンジン | TripoSplat | ✅ 確定（T-001。262144 で OOM 0 件、P95 37.5s、ロード最大 13s。TRELLIS は不要。決定 D-025） |
+| `DEFAULT/MAX_NUM_GAUSSIANS` | 262144 | 【暫定】T-003 のスマホ FPS（P6）で決める。エンジン側は数による時間・VRAM の差がほぼ無い（T-001） |
+| `ENGINE_INPUT_SIDE` | 1024 | ✅ 確定（公式も 1024 固定。T-001） |
+| 配信形式 | `.splat` | ✅ ほぼ確定（出力が SH 次数 0 で色情報は失われない。T-001）。量子化の見え方だけ T-003 で目視確認 |
+| 進捗の段階重み | preprocess 1／encode 2／sampling 94／decode 2／export 1（%） | ✅ 確定（T-001 の段階別実測、§3.4） |
+| アイドルアンロード時間 | 600秒 | ✅ 確定（再ロード 8〜13s。T-001） |
+| `JOB_TIMEOUT_SEC` | 180 | ✅ 確定（最大 39.5s の約 4.5 倍。T-001） |
+| VRAM 余裕 | 7.5GB | ✅ 確定（実測 7,277MiB。余裕約 220MiB） |
+| VRAM 対策（`ENGINE_OFFLOAD` の既定） | `none` | 【暫定】T-003 で「変換中に PC でビューアを開いた状態」が OOM になるなら `stage` に変える（決定 D-026） |
+| 重みの置き場所・リビジョン | `/models/triposplat`、`56a96e6…` | ✅ 確定（§5.3、§8） |
+| 空き VRAM の取得方法 | NVML | ✅ 確定（WSL2 では `torch.cuda.mem_get_info()` が誤った値。§3.9） |
+| seed の再現性 | アダプタでデコード前に `torch.manual_seed` | 【暫定】T-106／T-108 で一致を確認。だめなら `supports_seed=False`（§5.1） |
+| `devicePixelRatio` の上限（スマホ） | 2 | 【暫定】T-003（§7.3） |
+| WSL2 ネットワークモード | 未定 | 【暫定】T-003 |
+| `PROJECT.md` §6.1 の性能基準そのもの | `PROJECT.md` の値 | ✅ 変えない（変換 P95 37.5s／基準 90s、ロード 13s／基準 180s で余裕がある。T-001） |
+
+- 2026-12-20 に T-001 の分を反映した（T-010a）。残りの【暫定】は T-010b（T-003 の後）で確定する。
 
 ---
 
