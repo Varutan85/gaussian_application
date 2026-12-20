@@ -26,17 +26,16 @@ flowchart TD
   subgraph P4["工程4：開発・CI 基盤構築"]
     T004["T-004 手順書"] --> HUM["Human：WSL2／Docker 導入"]
     HUM --> T001["T-001 TripoSplat 🖥"]
-    T001 -.->|不可時のみ| T002["T-002 TRELLIS 🖥"]
     HUM --> T003["T-003 ビューア／LAN"]
     T005["T-005 骨組み"] --> T006["T-006 compose"]
     T005 --> T007["T-007 CI"]
     T001 --> T008["T-008 licenses 台帳"]
     T003 --> T008
     T009["T-009 ペルソナ・スキル"]
-    T001 --> T010["T-010 design.md 暫定値確定"]
-    T002 -.-> T010
-    T003 --> T010
-    T010 --> APR["人間承認"]
+    T001 --> T010a["T-010a 暫定値確定（T-001 分）"]
+    T010a --> T010b["T-010b 暫定値確定（T-003 分）"]
+    T003 --> T010b
+    T010b --> APR["人間承認"]
   end
   subgraph P5B["工程5：B（ロジック）"]
     T101["T-101"] --> T102["T-102"]
@@ -73,7 +72,8 @@ flowchart TD
 | T-007 | [x] | #15 | Env | GitHub Actions CI とブランチ保護 | T-005 |
 | T-008 | [ ] | | Env | `docs/licenses.md` 台帳の初版 | T-001, T-003 |
 | T-009 | [~] | | PM／Design | ペルソナ定義（`.claude/agents/` 9本）と汎用スキル（`.claude/skills/` 13本）の整備 | — |
-| T-010 | [ ] | | Design | スパイク結果を受けた `design.md` の暫定値確定 | T-001（T-002）, T-003 |
+| T-010a | [x] | #34 | Design | スパイク結果を受けた `design.md` の暫定値確定（T-001 の分。2026-12-20 に T-010 から分割） | T-001 |
+| T-010b | [ ] | #34 | Design | スパイク結果を受けた `design.md` の暫定値確定（T-003 の分）と、差分の再承認 | T-010a, T-003 |
 
 ### T-004 手動セットアップ手順書
 - 内容：`docs/setup/01-windows-wsl2-docker.md`。管理者権限が必要な手順を人間が実施できるように書く。WSL2 有効化、Ubuntu 導入、Docker Desktop（WSL2 バックエンド）、NVIDIA ドライバ確認、GPU のコンテナ内確認（`docker run --rm --gpus all nvidia/cuda:<ver>-base nvidia-smi`）、`.wslconfig`（memory=10GB、swap=8GB）、Docker のデータ置き場（ドライブ容量の確認）。
@@ -131,7 +131,12 @@ flowchart TD
   - 各ペルソナが初回起動時に `persona-prompt-review` を実施する（T-001 の環境構築AIのセッションから開始）。
 
 ### T-010 設計の暫定値確定（Design）
-- DoD：`design.md` §11 の各項目を確定（または変更理由を記載）し、【暫定】印を外す。性能基準を変える場合は根拠を記載して人間の承認を得た。影響するタスクの DoD を更新した。
+- 2026-12-20 に、T-001 の結果で決まる分（T-010a）と T-003 の結果で決まる分（T-010b）に分割した（Issue #34）。
+- T-010a（完了）：提案 `docs/proposals/20261129-env-triposplat-spike-design-impact.md` D-1〜D-13（決定 D-026）を `design.md` §0・§1・§3.3・§3.4・§3.9・§4.4・§5.1・§5.3・§5.4・§6.2・§6.3・§8・§10.2・§11 に反映した。T-111 を不要にし、T-105／T-106／T-108 の DoD を更新した。
+- T-010b の DoD：
+  - T-003 の結果で `design.md` §11 の残りの【暫定】（`DEFAULT/MAX_NUM_GAUSSIANS`、`ENGINE_OFFLOAD` の既定、`devicePixelRatio` の上限、WSL2 ネットワークモード、`.splat` の量子化の見え方）を確定し、【暫定】印を外す（または変更理由を記載）。
+  - 性能基準を変える場合は根拠を記載して人間の承認を得た。影響するタスクの DoD を更新した。
+  - T-010a と T-010b の差分を Varutan85 が再承認した（`design.md` 冒頭のステータスを更新）。
 
 ---
 
@@ -148,13 +153,13 @@ flowchart TD
 | T-105 | [ ] | | B | engine：EngineAdapter 定義・MockEngine・formats（PLY→splat、サムネイル） | T-101, T-103 |
 | T-106 | [ ] | | B | jobs：JobService・ワーカープロセス・Dispatcher・状態遷移 | T-102, T-104, T-105 |
 | T-107 | [ ] | | B | jobs：ウォッチドッグ（クラッシュ・タイムアウト・OOM 後の再生成）・起動時回収・アイドルアンロード | T-106 |
-| T-108 | [ ] | | B 🖥 | engine：TripoSplatEngine | T-105, T-010 |
+| T-108 | [ ] | | B 🖥 | engine：TripoSplatEngine | T-105, T-010a |
 | T-109 | [ ] | | B | アセットサービス：一覧・取得・削除・孤立ファイル掃除 | T-102, T-103 |
-| T-111 | [ ] | | B 🖥 | engine：TrellisEngine（T-002 で採用した場合のみ） | T-002, T-105 |
+| T-111 | [-] | | B 🖥 | engine：TrellisEngine（T-002 で採用した場合のみ）。T-001 で TripoSplat が採用可になったため不要（決定 D-025） | T-002, T-105 |
 
 #### T-101 core
 - 参照：`design.md` §3.10、§8。
-- DoD：`Settings` が環境変数から読める（既定値は §8 の表通り）。`ErrorCode` に §3.10 の全コード。ユニットテスト（正常系）。
+- DoD：`Settings` が環境変数から読める（既定値は §8 の表通り。`ENGINE_OFFLOAD`・`TRIPOSPLAT_REVISION` を含む）。`ErrorCode` に §3.10 の全コード。ユニットテスト（正常系）。`pyproject.toml` に実行時の依存を追加した場合は、`.github/workflows/ci.yml` のインストール手順の変更を環境構築AIに依頼した（Issue #30、`docs/lessons-learned.md` L-5）。
 
 #### T-102 storage：DB
 - 参照：`design.md` §6.1、§4.2。
@@ -170,11 +175,11 @@ flowchart TD
 
 #### T-105 engine 基盤
 - 参照：`design.md` §5.1、§5.2、§6.3。
-- DoD：`EngineAdapter` Protocol と型。`MockEngine` が §5.2 の全 `MOCK_FAIL_MODE` を実装。`formats.py` が 3DGS PLY を読み、`.splat` を書き、bbox を返す。サムネイル（256px WebP）生成。torch を import しない。生成した `.splat` を Spark で読めることを T-003 のページで1回確認した。
+- DoD：`EngineAdapter` Protocol と型。`MockEngine` が §5.2 の全 `MOCK_FAIL_MODE` を実装。`formats.py` が 3DGS PLY を読み、`.splat` を書き、bbox を返す。座標変換（Y-up）を公式の `to_splat_bytes()` と同じにする（`design.md` §6.3。実物の突き合わせは T-108）。サムネイル（256px WebP）生成。torch を import しない。生成した `.splat` を Spark で読めることを T-003 のページで1回確認した。
 
 #### T-106 ジョブ実行
 - 参照：`design.md` §1.2、§3.3、§3.4、§4。
-- DoD：MockEngine で「作成→queued→preparing→processing→succeeded」が実ワーカープロセスで通る結合テスト（正常系）。キュー上限で `QUEUE_FULL`。同時実行が常に1件。進捗が単調増加。API プロセスが torch を import していない（テストで確認）。
+- DoD：MockEngine で「作成→queued→preparing→processing→succeeded」が実ワーカープロセスで通る結合テスト（正常系）。キュー上限で `QUEUE_FULL`。同時実行が常に1件。進捗が単調増加。API プロセスが torch を import していない（テストで確認）。同じ入力・同じ `seed` の MockEngine の出力が、ワーカー経由でも一致する（`design.md` §5.1 `supports_seed`）。
 
 #### T-107 信頼性
 - 参照：`design.md` §1.2 ウォッチドッグ、§4.3、§4.4。
@@ -182,7 +187,7 @@ flowchart TD
 
 #### T-108 TripoSplatEngine 🖥
 - 参照：`design.md` §5.3、T-001 の報告書。
-- DoD：`@pytest.mark.gpu` のテストで実画像から PLY が出る。段階進捗が出る。OOM（`num_gaussians` を過大にする等で誘発）が `EngineOutOfMemoryError` になり、ワーカー再生成後に次のジョブが成功する。ロード済み処理時間を3回計測して PR に記載。重みのリビジョンが固定されている。
+- DoD：`@pytest.mark.gpu` のテストで実画像から PLY が出る。段階進捗が出る。OOM（`num_gaussians` を過大にする等で誘発）が `EngineOutOfMemoryError` になり、ワーカー再生成後に次のジョブが成功する。ロード済み処理時間を3回計測して PR に記載。重みのリビジョンが固定されている（`TRIPOSPLAT_REVISION`、`/models/triposplat`）。sampling の進捗がステップ単位で出る。デコード前に `torch.manual_seed(seed)` を設定し、同じ画像・同じ seed で PLY が一致することを確認した（一致しなければ `supports_seed=False` にして PR に記載）。`ENGINE_OFFLOAD=stage` でも生成でき、VRAM ピークが下がることを記録した。`formats.py` の `.splat` が公式の `to_splat_bytes()` と一致する。本実装のワーカー（別プロセス）での VRAM・RAM を記録した（Issue #35）。
 
 #### T-109 アセット管理
 - 参照：`design.md` §3.5〜§3.8、§4.3-3/4。
@@ -199,18 +204,19 @@ flowchart TD
 | T-211 | [ ] | | A | フロント基盤：ルーティング・API クライアント・エラー辞書・レイアウト | T-005 |
 | T-212 | [ ] | | A | S1 アップロード画面 | T-211 |
 | T-213 | [ ] | | A | S2 進捗画面（ポーリング・バックオフ・復帰） | T-211 |
-| T-214 | [ ] | | A | S3 ビューア（Spark）＋ perf 計測モード | T-211, T-010 |
+| T-214 | [ ] | | A | S3 ビューア（Spark）＋ perf 計測モード | T-211, T-010b |
 | T-215 | [ ] | | A | S4 一覧画面（サムネイル・削除） | T-211 |
 | T-216 | [ ] | | A | 共通：サーバー状態バナー（通信断・停止・準備中）・ヘッダ進捗 | T-213 |
 | T-217 | [ ] | | A | スマホ最適化（タッチ操作・レイアウト・実機確認） | T-212〜T-216 |
 
 #### T-201 API 基盤
 - 参照：`design.md` §3.1、§9.3。
-- DoD：例外ハンドラが全例外を §3.1 形式に変換（422 も）。スタックトレースを返さない。CORS は設定値のオリジンのみ。lifespan で起動時回収（T-107）→ディスパッチャ開始の順。
+- DoD：例外ハンドラが全例外を §3.1 形式に変換（422 も）。スタックトレースを返さない。CORS は設定値のオリジンのみ。lifespan で起動時回収（T-107）→ディスパッチャ開始の順。`pyproject.toml` に実行時の依存（FastAPI 等）を追加した場合は、`.github/workflows/ci.yml` のインストール手順の変更を環境構築AIに依頼した（Issue #30）。
 
 #### T-202〜T-204 各エンドポイント
 - 参照：`design.md` §3.2〜§3.9。
 - DoD（共通）：レスポンスが `schemas.py` の Pydantic モデルで定義され OpenAPI に出る。正常系ユニットテスト。
+- T-202 追加：GPU 情報（空き VRAM を含む）は NVML から取り、`torch.cuda.mem_get_info()` を使わない（`design.md` §3.9）。
 - T-203 追加：受信中に 20MB を超えたら読み込みを打ち切る。`Idempotency-Key` で重複作成しない。`Location` ヘッダ。
 - T-204 追加：`/file` が `ETag`・`Range`・長期キャッシュヘッダを返す。download のファイル名が §3.7 の形式。
 
@@ -263,7 +269,7 @@ flowchart TD
 - DoD：処理中にサーバープロセスを kill → 再起動後に `SERVER_RESTARTED`、`queued` は再投入されて完了。`crash`／`hang`／`oom` の後に次のジョブが成功。
 
 #### T-304 E2E
-- DoD：S1→S2→S3→S4→削除 の通しシナリオが3ビューポートで通る。エラー表示（415・413・OOM・通信断）のシナリオ。CI への組み込みは Env への依頼として `docs/proposals/` に記載（または T-007 の拡張として Env が実施）。
+- DoD：S1→S2→S3→S4→削除 の通しシナリオが3ビューポートで通る。エラー表示（415・413・OOM・通信断）のシナリオ。CI への組み込みは Env への依頼として `docs/proposals/` に記載（または T-007 の拡張として Env が実施）。依頼には「追加した E2E のジョブを `ci-ok` の `needs` に入れる」ことを含める（入れ忘れると失敗してもマージできてしまう。Issue #30）。
 
 #### T-305 GPU テスト 🖥
 - DoD：`pytest -m gpu` が人間の PC で通り、結果（ログ・VRAM ピーク）を PR に記載。
@@ -311,7 +317,7 @@ flowchart TD
 
 | ID | 状態 | Issue | 担当 | タスク | 依存 |
 |---|---|---|---|---|---|
-| T-701 | [ ] | | Design | 受け入れテスト項目書（`docs/acceptance.md`：Must 6項目・エラー5種・性能基準・§5.4 の前提） | T-010（工程5と並行して作成可） |
+| T-701 | [ ] | | Design | 受け入れテスト項目書（`docs/acceptance.md`：Must 6項目・エラー5種・性能基準・§5.4 の前提） | T-010b（工程5と並行して作成可） |
 | T-702 | [ ] | | Human | 受け入れテストの実施と判定 | T-603, T-701 |
 
 ---
@@ -319,5 +325,5 @@ flowchart TD
 ## 引き継ぎ（設計エンジニアAI → 人間）
 
 - 工程4の最初に人間の作業（T-004 の手順に沿った WSL2／Docker／NVIDIA Container Toolkit の導入）が必要。T-005〜T-007 は導入前でも並行して進められる。
-- T-108（実エンジン）と T-214（ビューア）は、スパイク結果を反映した T-010 が終わるまで着手しない。
+- T-108（実エンジン）は T-010a（T-001 の反映。2026-12-20 完了）の後、T-214（ビューア）は T-010b（T-003 の反映）の後に着手する。
 - 担当範囲・運用に関する提案は `docs/proposals/20261115-design-process-review.md` を参照。
